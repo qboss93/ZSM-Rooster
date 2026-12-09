@@ -59,7 +59,7 @@ main{padding:16px max(3vw,14px) 80px;max-width:1500px;margin:0 auto}
 .day.today .n{color:var(--bg);background:var(--acc);border-radius:999px;padding:2px 6px;align-self:flex-start}
 .day .lb{font-size:10px;color:#6d28d9;line-height:1.1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:100%}
 .pills{display:grid;grid-template-columns:1fr 1fr;gap:2px;margin-top:auto;width:100%}
-.pill{height:6px;border-radius:3px}
+.pill{height:6px;border-radius:3px}.pill.mine{height:9px;outline:2px solid var(--ink);outline-offset:1px}.pl.mine{outline:2px solid var(--ink);outline-offset:1px}.myc{display:inline-block;font-size:10px;font-weight:800;border-radius:4px;padding:1px 3px;align-self:flex-start;line-height:1.1}.day.mijn{box-shadow:inset 0 0 0 2px var(--acc)}.legend i.mine-l{background:transparent;outline:2px solid var(--ink);outline-offset:1px}
 .pl{display:none;font-size:11px;font-weight:700;border-radius:4px;padding:0 4px;color:#000;white-space:nowrap}
 @media(min-width:700px){.pills{gap:3px}.pill{display:none}.pl{display:block}.day{min-height:84px}}
 .s-ok{background:#92D050}.s-lo{background:#FF7C80}.s-lo.we{background:#C0504D;color:#fff!important}.s-hi{background:#CCCCFF}.s-max{background:#CCCCFF}
@@ -118,6 +118,8 @@ table.g{border-collapse:separate;border-spacing:0;font-size:12px}
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;z-index:70;display:none;max-width:90vw}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:80;padding:16px}
 .modal>div{background:var(--bg);border-radius:12px;padding:22px;max-width:440px;display:grid;gap:14px}
+.top>div:first-child{flex:1 1 auto}.mebtn{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:6px 12px 6px 8px;min-height:44px;font-weight:700;max-width:52vw}.mebtn span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mebtn.set{background:var(--acc);color:light-dark(#fff,#0d1b29);border-color:var(--acc)}
+#melist{max-height:55vh;overflow:auto;display:grid;gap:4px}#melist h3{font-size:14px;color:var(--mut);margin:10px 0 2px}#melist button{text-align:left;justify-content:flex-start;width:100%}#melist button[aria-pressed=true]{background:var(--acc);color:light-dark(#fff,#0d1b29);border-color:var(--acc)}
 @media(max-width:600px){.top h1{font-size:28px}.top .tools button{min-height:40px;padding:6px 10px;font-size:14px}.day{padding:4px 3px 5px;min-height:58px}.day[aria-pressed=true]{padding:3px 2px 4px}.day .lb{display:none}.cal{gap:3px}.kpi .big{font-size:30px}.plist li{grid-template-columns:78px minmax(0,1fr)}}
 </style>
 </head>
@@ -125,6 +127,7 @@ table.g{border-collapse:separate;border-spacing:0;font-size:12px}
 <header class="top">
   <div><h1>Rooster ZSM Breda</h1><div class="meta" id="meta">Nog geen rooster geladen</div></div>
   <div class="tools" id="brand"></div><input type="file" id="file" accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel.sheet.macroEnabled.12" multiple hidden>
+  <button id="mebtn" class="mebtn" hidden aria-label="Kies wie je bent"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="currentColor"><circle cx="12" cy="8" r="4.2"/><path d="M3.5 21c.6-4.6 4.1-7.4 8.5-7.4s7.9 2.8 8.5 7.4z"/></svg><span id="mename">Wie ben jij?</span></button>
 </header>
 <nav id="nav" hidden></nav>
 <main id="main">
@@ -136,6 +139,7 @@ table.g{border-collapse:separate;border-spacing:0;font-size:12px}
   </div>
 </main>
 <div class="toast" id="toast"></div>
+<div class="modal" id="memodal"><div><h2 style="font-size:24px">Wie ben jij?</h2><p style="margin:0">De app stemt zich dan af op jou: je ziet waar jij kunt helpen en je eigen diensten. Je keuze wordt alleen op dit apparaat onthouden.</p><div id="melist"></div><div class="tools"><button id="meclear">Niemand kiezen</button><button id="meno">Sluiten</button></div></div></div>
 <div class="modal" id="modal"><div><h2 style="font-size:24px">Periode wissen</h2><p style="margin:0">Kies welke periode(s) je uit de app wilt halen. Je Excel-bestanden blijven gewoon bestaan.</p><div class="plist2" id="mlist"></div><div class="tools"><button class="pri" id="mok" disabled>Verwijderen</button><button id="mno">Annuleren</button></div></div></div>
 <script src="xlsx.full.min.js"></script>
 <script>
@@ -293,15 +297,17 @@ function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';cl
 const chip=(P,c,m)=>{const s=styleOf(P,c)||['transparent','inherit'];return`<span class="chip${m?' m'+m:''}" style="background-color:${s[0]};color:${s[1]}">${esc(c)}</span>`};
 function render(){
   const nav=$('#nav');
-  if(!D||!list().length){nav.hidden=true;return}
-  nav.hidden=false;
+  if(!D||!list().length){nav.hidden=true;$('#mebtn').hidden=true;return}
+  nav.hidden=false;if(!['cal','prob','who'].includes(ui.tab))ui.tab='cal';
+  if(ui.me&&!mePeople().some(a=>a.name===ui.me))ui.me='';
+  const mb=$('#mebtn');mb.hidden=false;mb.classList.toggle('set',!!ui.me);$('#mename').textContent=ui.me?ui.me.split(' ')[0]:'Wie ben jij?';mb.setAttribute('aria-label',ui.me?'Ingesteld als '+ui.me+'. Wijzigen':'Kies wie je bent');
   const P=D.periods[ui.pk]||D.periods[curKey()];ui.pk=P.key;
   const cp=problems(D.periods[curKey()]);
-  nav.innerHTML=[['cal','Kalender'],['prob','Problemen'],['who','Per persoon'],['tab','Tabel']].map(([k,t])=>`<button data-tab="${k}" aria-current="${ui.tab===k}">${t}${k==='prob'&&cp.open?`<span class="cnt">${cp.open}</span>`:''}</button>`).join('');
+  nav.innerHTML=[['cal','Kalender'],['prob','Problemen'],['who','Per persoon']].map(([k,t])=>`<button data-tab="${k}" aria-current="${ui.tab===k}">${t}${k==='prob'&&cp.open?`<span class="cnt">${cp.open}</span>`:''}</button>`).join('');
   const srcs=[...new Set(list().map(p=>p.src))],multiY=new Set(list().map(p=>p.y)).size>1;
   $('#meta').textContent=`${list().length} periode${list().length>1?'s':''} uit ${srcs.length} bestand${srcs.length>1?'en':''}`;
   const chips=`<div class="pchips">${list().map(p=>`<button data-pk="${p.key}" aria-current="${p.key===P.key}" class="${p.key===curKey()?'now':''}" title="${fmtD(p.van)} – ${fmtD(p.tot)}">P${p.n}${multiY?' ’'+String(p.y).slice(2):''}</button>`).join('')}</div>`;
-  let h=ui.tab==='prob'?renderProb(P,chips):ui.tab==='who'?renderWho(P,chips):ui.tab==='tab'?renderTab(P,chips):renderCal(P,chips);
+  let h=ui.tab==='prob'?renderProb(P,chips):ui.tab==='who'?renderWho(P,chips):renderCal(P,chips);
   h+=`<div class="files"><b>Ingelezen bestanden</b><ul>${srcs.map(s=>`<li>${esc(s)}: ${list().filter(p=>p.src===s).map(p=>'P'+p.n).join(', ')}</li>`).join('')}</ul><p>Voeg je een bestand opnieuw toe, dan vervangt het de periodes die erin staan. Een periode die in meerdere bestanden staat, komt uit het laatst toegevoegde bestand.</p><div class="tools"><button class="pri" id="load">Excel toevoegen</button><button id="wipe">Periode wissen</button></div></div>`;
   $('#main').innerHTML=h;saveUI();
 }
@@ -311,20 +317,25 @@ function renderCal(P,chips){
   const S=P.S,pr=problems(P),pd=new Set(pr.days.map(x=>x.i));
   let start=P.van;while(wd(start)!==1)start=addD(start,-1);
   let end=P.tot;while(wd(end)!==0)end=addD(end,1);
+  const me=ui.me&&P.people.find(p=>p.name===ui.me);
+  const mine=i=>{if(!me)return{};const c=me.cells[i];if(!c)return{};const cat=catOf(P,c),gen=me.g==='Generalist';let k=-1;
+    if(cat==='Dagdienst')k=gen?2:0;else if(cat==='Late dienst')k=gen?3:1;else if(me.g==='Kern'&&cat==='Generalist D')k=2;else if(me.g==='Kern'&&cat==='Generalist L')k=3;
+    return WORK.includes(cat)?{c,k}:{}};
   let cells='';for(let d=start;d<=end;d=addD(d,1)){const i=P.days.indexOf(d);
     if(i<0){cells+='<div class="day out"></div>';continue}
-    const c=cov(P,i),we=isWE(d);
-    const pl=[['D',c.kD,S.dD,S.maxks],['L',c.kL,S.dL,S.maxks],['GD',c.gD,S.gD,S.gD],['GL',c.gL,S.gL,S.gL]].map(([t,x,lo,hi])=>`<span class="pill ${cls(x,lo,hi,we)}"></span><span class="pl ${cls(x,lo,hi,we)}">${t} ${x}</span>`).join('');
-    cells+=`<button class="day${we?' we':''}${d===today()?' today':''}" data-day="${i}" aria-pressed="${i===ui.day}" aria-label="${fmtL(d)}"><span class="n">${iso2d(d).getUTCDate()}</span>${P.lab[i]?`<span class="lb">${esc(P.lab[i])}</span>`:''}${pd.has(i)?'<span class="prob"></span>':''}<span class="pills">${pl}</span></button>`}
+    const c=cov(P,i),we=isWE(d),my=mine(i);
+    const pl=[['D',c.kD,S.dD,S.maxks],['L',c.kL,S.dL,S.maxks],['GD',c.gD,S.gD,S.gD],['GL',c.gL,S.gL,S.gL]].map(([t,x,lo,hi],k)=>`<span class="pill ${cls(x,lo,hi,we)}${my.k===k?' mine':''}"></span><span class="pl ${cls(x,lo,hi,we)}${my.k===k?' mine':''}">${t} ${x}</span>`).join('');
+    const mys=my.c?(()=>{const st=styleOf(P,my.c)||['#eee','#000'];return`<span class="myc" style="background-color:${st[0]};color:${st[1]}">${esc(my.c)}</span>`})():'';
+    cells+=`<button class="day${we?' we':''}${d===today()?' today':''}${my.c?' mijn':''}" data-day="${i}" aria-pressed="${i===ui.day}" aria-label="${fmtL(d)}${my.c?', jij hebt '+esc(my.c):''}"><span class="n">${iso2d(d).getUTCDate()}</span>${mys}${P.lab[i]?`<span class="lb">${esc(P.lab[i])}</span>`:''}${pd.has(i)?'<span class="prob"></span>':''}<span class="pills">${pl}</span></button>`}
   return pHead(P,chips,'Kalender')+`<div class="split" style="margin-top:12px"><div><div class="cal">${['ma','di','wo','do','vr','za','zo'].map(x=>`<div class="wd">${x}</div>`).join('')}${cells}</div>
-   <div class="legend"><span>Streepjes: kern D, kern L, generalist D, generalist L.</span><span><i class="s-ok"></i>precies goed</span><span><i class="s-lo"></i>tekort</span><span><i class="s-max"></i>overbezet</span><span><i style="background:var(--lo);border-radius:50%;width:8px"></i>probleem</span></div></div>
+   <div class="legend"><span>Streepjes: kern D, kern L, generalist D, generalist L.</span><span><i class="s-ok"></i>precies goed</span><span><i class="s-lo"></i>tekort</span><span><i class="s-max"></i>overbezet</span><span><i style="background:var(--lo);border-radius:50%;width:8px"></i>probleem</span>${me?`<span><i class="mine-l"></i>jouw dienst (${esc(me.name.split(' ')[0])})</span>`:''}</div></div>
    <div class="detail">${renderDay(P,ui.day)}</div></div>`;
 }
 function renderDay(P,i){
   const d=P.days[i],c=cov(P,i),S=P.S,we=isWE(d);
   const grp=f=>P.people.filter(p=>p.cells[i]&&f(p,catOf(P,p.cells[i])));
   const ord={Kern:0,Schil:1,Generalist:2};
-  const li=arr=>arr.length?`<ul class="names">${arr.sort((a,b)=>ord[a.g]-ord[b.g]).map(p=>{const m=p.marks&&p.marks[i];return`<li>${chip(P,p.cells[i],m)}<span>${esc(p.name)} <small>${p.g==='Schil'?'schil'+(p.team?' · '+esc(p.team):''):p.g==='Kern'?'kern':'generalist'}${m==='V'?' · vaste vrije dag':m==='W'?' · vrij weekend':''}</small></span></li>`}).join('')}</ul>`:'<p class="empty">Niemand ingeroosterd.</p>';
+  const li=arr=>arr.length?`<ul class="names">${arr.sort((a,b)=>ord[a.g]-ord[b.g]).map(p=>{const m=p.marks&&p.marks[i];return`<li>${chip(P,p.cells[i],m)}<span>${p.name===ui.me?'<b>'+esc(p.name)+' (jij)</b>':esc(p.name)} <small>${p.g==='Schil'?'schil'+(p.team?' · '+esc(p.team):''):p.g==='Kern'?'kern':'generalist'}${m==='V'?' · vaste vrije dag':m==='W'?' · vrij weekend':''}</small></span></li>`}).join('')}</ul>`:'<p class="empty">Niemand ingeroosterd.</p>';
   const blk=(t,x,lo,hi,arr)=>`<div class="blk"><div class="t"><h3>${t}</h3><span class="badge ${cls(x,lo,hi,we)}">${x} van ${lo}</span></div>${li(arr)}</div>`;
   const other=grp((p,cat)=>cat==='Telt als dienst'),off=grp((p,cat)=>cat==='Verlof'||cat==='Vrij'),unk=grp((p,cat)=>cat==='?');
   return`<div class="hd"><button data-step="-1" aria-label="Vorige dag" ${i===0?'disabled':''}>‹</button><div style="text-align:center"><h2>${fmtL(d)}</h2>${P.lab[i]?`<div class="meta">${esc(P.lab[i])}</div>`:''}</div><button data-step="1" aria-label="Volgende dag" ${i===P.days.length-1?'disabled':''}>›</button></div>
@@ -337,6 +348,8 @@ function renderDay(P,i){
    <div class="blk"><details class="more"><summary>Vrij of verlof (${off.length})</summary>${li(off)}</details></div>`;
 }
 function allPeople(){const all=[];list().forEach(q=>q.people.forEach(p=>{if(!all.some(a=>a.name===p.name)&&(p.g!=='Schil'||p.cells.some(Boolean)))all.push({name:p.name,g:p.g})}));return all}
+const mePeople=()=>allPeople().filter(a=>a.g==='Kern'||a.g==='Generalist');
+function openMe(){const all=mePeople(),grp=(g,t)=>{const ns=all.filter(a=>a.g===g).map(a=>a.name).sort();return ns.length?`<h3>${t}</h3>`+ns.map(n=>`<button data-me="${esc(n)}" aria-pressed="${n===ui.me}">${esc(n)}</button>`).join(''):''};$('#melist').innerHTML=grp('Kern','Vaste kern')+grp('Generalist','Generalist');$('#memodal').style.display='flex'}
 const nameOpts=(all,sel)=>{const opt=g=>{const ns=all.filter(a=>a.g===g).map(a=>a.name).sort();return ns.length?`<optgroup label="${g==='Kern'?'Vaste kern':g}">${ns.map(n=>`<option ${n===sel?'selected':''}>${esc(n)}</option>`).join('')}</optgroup>`:''};return opt('Kern')+opt('Generalist')+opt('Schil')};
 // Advies: de gekozen medewerker ("Ik ben ...") is vrij of heeft NV/FLEX op een dag met een tekort dat hij of zij kan opvullen.
 function advice(P,me,i){
@@ -353,11 +366,10 @@ function advice(P,me,i){
   return`<div class="adv"><b>Jij kunt dit oplossen.</b> ${why}</div>`;
 }
 function renderProb(P,chips){
-  const pr=problems(P),all=allPeople();
-  if(ui.me&&!all.some(a=>a.name===ui.me))ui.me='';
+  const pr=problems(P);
   const t=today(),fut=pr.days.filter(x=>x.d>=t),past=pr.days.filter(x=>x.d<t);
   const nAdv=ui.me?fut.filter(x=>advice(P,ui.me,x.i)).length:0;
-  let h=pHead(P,chips,'Problemen')+`<div class="mebox"><label class="meta" for="mesel">Ik ben</label><select id="mesel"><option value="">kies je naam</option>${nameOpts(all,ui.me)}</select><span class="meta">${ui.me?(nAdv?`Je kunt op ${nAdv} dag${nAdv>1?'en':''} helpen.`:'Geen dagen waarop jij kunt helpen.'):'Kies je naam, dan zie je waar jij kunt helpen. Dit wordt alleen op dit apparaat bewaard.'}</span></div>`;
+  let h=pHead(P,chips,'Problemen')+`<div class="mebox"><span class="meta">${ui.me?`${esc(ui.me)}: ${nAdv?`je kunt op ${nAdv} dag${nAdv>1?'en':''} helpen.`:'geen dagen waarop jij kunt helpen.'}`:'Kies rechtsboven bij het poppetje wie je bent, dan zie je hier waar jij kunt helpen.'}</span></div>`;
   const row=x=>`<li><div class="dt"><button class="link" data-goday="${x.i}">${fmtL(x.d)}</button>${isWE(x.d)?'<small>weekend</small>':''}</div><div>${x.t.map(o=>`<span class="tag ${o.k}">${esc(o.x)}</span>`).join('')}${x.d>=t?advice(P,ui.me,x.i):''}</div></li>`;
   h+=`<section class="ps"><h3>Bezetting per dag</h3>${pr.days.length?`${fut.length?`<ul class="plist">${fut.map(row).join('')}</ul>`:'<p class="empty">Geen problemen meer op komende dagen.</p>'}${past.length?`<details class="more"><summary>${past.length} dag${past.length>1?'en':''} die al voorbij ${past.length>1?'zijn':'is'}</summary><ul class="plist">${past.map(row).join('')}</ul></details>`:''}`:'<p class="empty">Elke dag is goed bezet.</p>'}</section>`;
   return h;
@@ -379,18 +391,6 @@ function renderWho(P,chips){
     return`<li class="${isWE(d)?'we':''}"><span class="d">${fmtL(d)}</span>${c?chip(P,c,m):`<span class="chip m${m}" style="border:1px solid var(--line)"></span>`}<span class="meta">${esc(desc)}</span></li>`}).join('');
   return h+(rows?`<ul class="plst">${rows}</ul>`:'<p class="empty">Geen diensten in deze periode.</p>')+'</div>';
 }
-function renderTab(P,chips){
-  const S=P.S,nd=P.days.length;
-  let h=pHead(P,chips,'Tabel')+`<div class="gridwrap" style="margin-top:12px"><table class="g"><thead><tr><th class="nm"></th>${P.days.map(d=>`<th class="${isWE(d)?'we':''}" style="font-size:10px;font-weight:400">${WD[wd(d)]}</th>`).join('')}<th class="sum" rowspan="2">Uren</th><th class="sum" rowspan="2">Contr.</th><th class="sum" rowspan="2">Saldo</th></tr><tr><th class="nm">week ${isoWeek(P.van)}–${isoWeek(P.tot)}</th>${P.days.map(d=>`<th class="${isWE(d)?'we':''}">${iso2d(d).getUTCDate()}</th>`).join('')}</tr></thead><tbody>`;
-  const covs=P.days.map((d,i)=>cov(P,i));
-  [['Kern + schil D','kD',S.dD,S.maxks],['Kern + schil L','kL',S.dL,S.maxks],['Generalist D','gD',S.gD,S.gD],['Generalist L','gL',S.gL,S.gL]].forEach(([t,k,lo,hi])=>{h+=`<tr><td class="nm">${t}</td>${covs.map((c,i)=>`<td class="cv ${cls(c[k],lo,hi,isWE(P.days[i]))}">${c[k]}</td>`).join('')}<td colspan="3"></td></tr>`});
-  const sec=t=>`<tr class="sec"><td colspan="${nd+4}">${t}</td></tr>`;
-  const rows=g=>P.people.filter(p=>p.g===g&&(g!=='Schil'||p.cells.some(Boolean))).map(p=>{const hh=hours(P,p);const sc=hh.saldo==null?'':Math.abs(hh.saldo)<=S.marge?'sal-ok':hh.saldo<0?'sal-lo':'sal-hi';
-    return`<tr><td class="nm" title="${esc(p.name)}">${esc(p.name)}</td>${p.cells.map((c,i)=>{const s=styleOf(P,c),m=p.marks&&p.marks[i];return`<td class="c${!c&&isWE(P.days[i])?' we':''}${m?' m'+m:''}"${s?` style="background-color:${s[0]};color:${s[1]}"`:''}>${esc(c)}</td>`}).join('')}<td class="sum">${g==='Schil'?'':hh.uren}</td><td class="sum">${hh.con??''}</td><td class="sum ${sc}"><b>${hh.saldo==null?'':(hh.saldo>0?'+':'')+hh.saldo}</b></td></tr>`}).join('');
-  h+=sec('Vaste kern')+rows('Kern')+sec('Generalist')+rows('Generalist')+sec('Schil (alleen wie deze periode een dienst heeft)')+rows('Schil');
-  return h+'</tbody></table></div>';
-}
-
 /* ---------- agenda (.ics) ---------- */
 const LOCATIE='Gerechtsgebouw Breda, Stationslaan 10, 4815 GW Breda';
 const TIJD={kern:{D:['0700','1630'],L:['1230','2200']},gen:{D:['0700','1530'],L:['1330','2200']},overig:['0800','1700']};
@@ -436,11 +436,15 @@ document.addEventListener('click',e=>{const t=e.target;
   const dy=t.closest('[data-day]');if(dy){ui.day=+dy.dataset.day;render();if(innerWidth<960){const el=$('.detail');if(el)el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}return}
   const st=t.closest('[data-step]');if(st){ui.day+=+st.dataset.step;render();return}
   const gd=t.closest('[data-goday]');if(gd){ui.day=+gd.dataset.goday;ui.tab='cal';render();scrollTo(0,0);return}
+  if(t.closest('#mebtn')){openMe();return}
+  const me=t.closest('[data-me]');if(me){ui.me=me.dataset.me;ui.who=ui.me;$('#memodal').style.display='none';render();return}
+  if(t.id==='meclear'){ui.me='';$('#memodal').style.display='none';render();return}
+  if(t.id==='meno'||t.id==='memodal'){$('#memodal').style.display='none';return}
   if(t.id==='load'){pickFile();return}
   if(t.id==='ics'){makeIcs();return}
   if(t.id==='wipe'){$('#mlist').innerHTML=list().map(p=>`<label><input type="checkbox" value="${p.key}"><span><b>P${p.n} ${p.y}</b> <span class="meta">${fmtD(p.van)} – ${fmtD(p.tot)} · ${esc(p.src)}</span></span></label>`).join('');$('#mok').disabled=true;$('#modal').style.display='flex';return}
 });
-document.addEventListener('change',e=>{if(e.target.id==='whosel'){ui.who=e.target.value;render()}if(e.target.id==='mesel'){ui.me=e.target.value;render()}});
+document.addEventListener('change',e=>{if(e.target.id==='whosel'){ui.who=e.target.value;render()}});
 document.addEventListener('keydown',e=>{if(ui.tab!=='cal'||!D||/SELECT|INPUT/.test(e.target.tagName))return;const P=D.periods[ui.pk];if(!P)return;
   if(e.key==='ArrowRight'&&ui.day<P.days.length-1){ui.day++;render()}if(e.key==='ArrowLeft'&&ui.day>0){ui.day--;render()}});
 $('#mlist').addEventListener('change',()=>{$('#mok').disabled=!document.querySelector('#mlist input:checked')});
