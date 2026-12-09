@@ -438,7 +438,7 @@ async function makeIcs(){
 document.addEventListener('click',e=>{const t=e.target;
   const tb=t.closest('[data-tab]');if(tb){ui.tab=tb.dataset.tab;render();scrollTo(0,0);return}
   const pk=t.closest('[data-pk]');if(pk){ui.pk=pk.dataset.pk;ui.day=null;render();return}
-  const dy=t.closest('[data-day]');if(dy){ui.day=+dy.dataset.day;render();if(innerWidth<960){const el=$('.detail');if(el)el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}return}
+  const dy=t.closest('[data-day]');if(dy){ui.day=+dy.dataset.day;render();return}
   const st=t.closest('[data-step]');if(st){ui.day+=+st.dataset.step;render();return}
   const gd=t.closest('[data-goday]');if(gd){ui.day=+gd.dataset.goday;ui.tab='cal';render();scrollTo(0,0);return}
   if(t.closest('#mebtn')){openMe();return}
