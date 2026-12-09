@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#004682">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Rooster ZSM">
+<meta name="robots" content="noindex,nofollow">
+<title>Rooster ZSM</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Sofia+Sans+Condensed:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: rustig naslagwerk voor de planner, feiten eerst.
+   IDEA: de dienstkalender aan de muur van de meldkamer, met de Excel-kleuren als stift.
+   PICTURE: de maandkalender van de periode met per dag vier bezettingsstreepjes.
+   COLOUR and TYPE: wit/zwart, vermiljoen voor problemen; codekleuren uit de Excel. Sofia Sans Condensed + Instrument Sans.
+   LAYOUT: tabs bovenaan; kalender en daglijst naast elkaar op breed scherm, onder elkaar op de iPhone. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#121110);--ink:light-dark(#141414,#efece8);--mut:light-dark(#666,#a19c96);--line:light-dark(#dedad5,#34312e);--soft:light-dark(#f5f3f0,#1d1b19);--acc:light-dark(#004682,#7fb2e5);--we:light-dark(#E2EFDA,#22301d);--lo:#e0262b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+h1,h2,.big{font-family:"Sofia Sans Condensed",sans-serif;font-weight:800;line-height:1.05;margin:0}
+h1{font-size:clamp(28px,4vw,42px)}h2{font-size:clamp(24px,3vw,32px)}h3{font-size:16px;margin:0}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px 12px;min-height:44px}
+button:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+select{min-height:44px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--bg);font-size:16px;max-width:100%}
+.pri{background:var(--acc);border-color:var(--acc);color:var(--bg);font-weight:600}
+.top{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding:14px max(3vw,14px) 12px}
+.meta{color:var(--mut);font-size:13px}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+nav{display:flex;gap:4px;overflow-x:auto;padding:8px max(3vw,14px);border-block:2px solid var(--ink);position:sticky;top:0;background:var(--bg);z-index:30}
+nav button{flex:none;border:0;border-radius:999px;padding:6px 16px;font-weight:600}
+nav button[aria-current=true]{background:var(--ink);color:var(--bg)}
+nav .cnt{background:var(--acc);color:var(--bg);border-radius:999px;font-size:12px;padding:1px 7px;margin-left:6px}
+main{padding:16px max(3vw,14px) 80px;max-width:1500px;margin:0 auto}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:clamp(24px,6vw,64px);text-align:center;max-width:720px;margin:4vh auto;display:grid;gap:14px;justify-items:center}
+.drop.on{border-color:var(--acc);background:var(--soft)}
+.drop p{max-width:54ch;color:var(--mut);margin:0}
+.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.pchips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.pchips button{flex:none;min-width:52px;border-radius:999px;padding:4px 12px;font-weight:600}
+.pchips button[aria-current=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.pchips .now{box-shadow:inset 0 -3px var(--acc)}
+.split{display:grid;gap:22px}
+@media(min-width:960px){.split{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start}.split>.detail{position:sticky;top:76px}}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal .wd{font-size:12px;color:var(--mut);text-align:center;padding-bottom:2px}
+.day{border:1px solid var(--line);border-radius:8px;padding:5px 5px 6px;min-height:64px;text-align:left;display:flex;flex-direction:column;gap:4px;background:var(--bg);position:relative}
+.day.we{background:var(--we)}
+.day.out{visibility:hidden}
+.day[aria-pressed=true]{border:2px solid var(--ink);padding:4px 4px 5px}
+.day .n{font-weight:700;font-size:15px;line-height:1}
+.day.today .n{color:var(--bg);background:var(--acc);border-radius:999px;padding:2px 6px;align-self:flex-start}
+.day .lb{font-size:10px;color:#6d28d9;line-height:1.1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:100%}
+.pills{display:grid;grid-template-columns:1fr 1fr;gap:2px;margin-top:auto;width:100%}
+.pill{height:6px;border-radius:3px}
+.pl{display:none;font-size:11px;font-weight:700;border-radius:4px;padding:0 4px;color:#000;white-space:nowrap}
+@media(min-width:700px){.pills{gap:3px}.pill{display:none}.pl{display:block}.day{min-height:84px}}
+.s-ok{background:#92D050}.s-lo{background:#FF7C80}.s-lo.we{background:#C0504D;color:#fff!important}.s-hi{background:#CCCCFF}.s-max{background:#CCCCFF}
+.prob{position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--lo)}
+.modal label{display:flex;gap:10px;align-items:center;min-height:40px;border-bottom:1px solid var(--line)}.modal input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc)}.modal .plist2{max-height:50vh;overflow:auto}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--mut);margin-top:10px;align-items:center}
+.legend i{display:inline-block;width:14px;height:8px;border-radius:3px;margin-right:4px;vertical-align:middle}
+.detail .hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.detail .hd button{min-width:44px;font-size:20px;padding:0}
+.blk{border-top:2px solid var(--ink);padding:10px 0 12px}
+.blk .t{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.badge{font-size:13px;font-weight:700;border-radius:6px;padding:2px 8px;color:#000;white-space:nowrap}
+ul.names{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+ul.names li{display:flex;align-items:center;gap:10px;font-size:16px}
+ul.names small{color:var(--mut);font-size:13px}
+.chip{display:inline-flex;align-items:center;justify-content:center;min-width:46px;height:26px;padding:0 6px;border-radius:5px;font-weight:700;font-size:12px;flex:none}
+.mV{background-image:repeating-linear-gradient(135deg,rgba(255,0,0,.6) 0 1.5px,transparent 1.5px 5px)}
+.mW{background-image:repeating-linear-gradient(135deg,rgba(237,125,49,.75) 0 1.5px,transparent 1.5px 5px)}
+.empty{color:var(--mut);font-size:14px;margin:0}
+details.more summary{cursor:pointer;color:var(--mut);font-size:14px;min-height:32px}
+.kpis{display:flex;gap:10px 26px;flex-wrap:wrap;margin:4px 0 18px}
+.kpi .big{font-size:38px}.kpi small{display:block;color:var(--mut);font-size:13px}.kpi.bad .big{color:var(--acc)}
+.plist{list-style:none;margin:0;padding:0}
+.plist li{display:grid;grid-template-columns:92px minmax(0,1fr);gap:10px;padding:10px 0;border-bottom:1px solid var(--line);align-items:start}
+.plist .dt{font-weight:700}.plist .dt small{display:block;font-weight:400;color:var(--mut);font-size:12px}
+.plist button.link{border:0;padding:0;min-height:0;text-align:left;background:none;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.tag{display:inline-block;font-size:13px;border-radius:5px;padding:1px 7px;margin:2px 4px 2px 0;font-weight:600}
+.tag.lo{background:#FFE0E1;color:#9C0006}.tag.hi{background:#E4E4FF;color:#33337a}.tag.in{background:var(--soft);color:var(--ink)}
+section.ps{margin-top:26px}section.ps>h3{font-size:22px;font-family:"Sofia Sans Condensed",sans-serif;font-weight:800;margin-bottom:6px}
+.scroll{overflow-x:auto}
+table.t{border-collapse:collapse;width:100%;font-size:15px}
+.t th,.t td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:right;white-space:nowrap}
+.t th:first-child,.t td:first-child{text-align:left}
+.gridwrap{overflow:auto;border:1px solid var(--line);border-radius:8px;max-height:calc(100vh - 170px);-webkit-overflow-scrolling:touch}
+table.g{border-collapse:separate;border-spacing:0;font-size:12px}
+.g th,.g td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:0;text-align:center;height:24px;min-width:32px;white-space:nowrap}
+.g thead th{position:sticky;top:0;background:var(--bg);z-index:5;font-weight:600}
+.g thead tr:nth-child(2) th{top:24px}
+.g .nm{position:sticky;left:0;background:var(--bg);z-index:4;text-align:left;padding:0 8px;min-width:150px;max-width:170px;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.g thead .nm{z-index:6}
+.g .we{background:var(--we)}
+.g tr.sec td{background:var(--soft);font-weight:700;text-align:left;padding:6px 8px;font-size:13px;border-top:2px solid var(--ink)}
+.g td.c{font-weight:700;font-size:11px}
+.g td.cv{font-weight:700;color:#000}
+.g .sum{min-width:44px;color:var(--mut)}
+.sal-ok{color:#2e7d32}.sal-lo{color:#d0021b}.sal-hi{color:#b26a00}
+.who{display:grid;gap:14px}
+.plst{list-style:none;margin:0;padding:0;columns:2 260px;column-gap:24px}
+.plst li{display:flex;gap:10px;align-items:center;padding:5px 4px;border-bottom:1px solid var(--line);break-inside:avoid}
+.plst li.we{background:var(--we)}
+.plst .d{width:86px;flex:none;font-size:14px}
+.agenda{border:2px solid var(--ink);border-radius:10px;padding:14px}
+.files{font-size:13px;color:var(--mut);margin-top:34px;border-top:1px solid var(--line);padding-top:10px}
+.files ul{padding-left:18px}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;z-index:70;display:none;max-width:90vw}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:80;padding:16px}
+.modal>div{background:var(--bg);border-radius:12px;padding:22px;max-width:440px;display:grid;gap:14px}
+@media(max-width:600px){.top h1{font-size:28px}.top .tools button{min-height:40px;padding:6px 10px;font-size:14px}.day{padding:4px 3px 5px;min-height:58px}.day[aria-pressed=true]{padding:3px 2px 4px}.day .lb{display:none}.cal{gap:3px}.kpi .big{font-size:30px}.plist li{grid-template-columns:78px minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div><h1>Rooster ZSM Breda</h1><div class="meta" id="meta">Nog geen rooster geladen</div></div>
+  <div class="tools" id="brand"></div><input type="file" id="file" accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel.sheet.macroEnabled.12" multiple hidden>
+</header>
+<nav id="nav" hidden></nav>
+<main id="main">
+  <div class="drop" id="drop">
+    <h2>Sleep een roosterbestand hierheen</h2>
+    <p>Werkt met het werkboek <b>Zelfroosteren ZSM 2027.xlsx</b> én met de losse periodebestanden zoals <b>Periode 2-2027 (1-2 tm 28-2).xlsx</b>. Je kunt meerdere bestanden tegelijk kiezen. De app leest alleen; je Excel verandert niet. Het rooster wordt alleen op dit apparaat bewaard en nergens naartoe gestuurd.</p>
+    <button class="pri" id="load2">Bestanden kiezen</button>
+    <p id="err" style="color:var(--lo)"></p>
+  </div>
+</main>
+<div class="toast" id="toast"></div>
+<div class="modal" id="modal"><div><h2 style="font-size:24px">Periode wissen</h2><p style="margin:0">Kies welke periode(s) je uit de app wilt halen. Je Excel-bestanden blijven gewoon bestaan.</p><div class="plist2" id="mlist"></div><div class="tools"><button class="pri" id="mok" disabled>Verwijderen</button><button id="mno">Annuleren</button></div></div></div>
+<script src="xlsx.full.min.js"></script>
+<script>
+{
+const CST={D:['#9DC3E6','#000'],L:['#2F5597','#fff'],'GIS-D':['#F8CBAD','#000'],'GIS-L':['#C55A11','#fff'],NV:['#E6C5FF','#000'],EXT:['#FFE699','#000'],FLEX:['#9966FF','#fff'],IBT:['#FFFF00','#000'],OPL:['#00B0F0','#000'],VK:['#00B050','#fff'],LFU:['#92D050','#000'],V:['#D9D9D9','#404040']};
+const DEFCODES=[['D','Dagdienst','Dagdienst'],['L','Late dienst','Late dienst'],['GIS-D','Generalist dagdienst','Generalist D'],['GIS-L','Generalist late dienst','Generalist L'],['NV','NV (kantoor/thuis)','Telt als dienst'],['EXT','Extern','Telt als dienst'],['FLEX','Flex, op kantoor','Telt als dienst'],['IBT','IBT-training','Telt als dienst'],['OPL','Opleiding','Telt als dienst'],['VK','Vakantie / verlof','Verlof'],['LFU','LFU','Verlof'],['V','Vrij','Vrij']].map(([c,b,cat])=>({c,b,cat}));
+const DEFS={hk:9,hg:8,hvk:0,dD:2,dL:2,gD:1,gL:1,marge:4,maxks:2};
+const CATST={'Dagdienst':'D','Late dienst':'L','Generalist D':'GIS-D','Generalist L':'GIS-L','Telt als dienst':'NV','Verlof':'VK','Vrij':'V'};
+const WORK=['Dagdienst','Late dienst','Generalist D','Generalist L','Telt als dienst'];
+const WD=['zo','ma','di','wo','do','vr','za'],MND=['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
+const LS='zsm-rooster-lees-v1',LSUI='zsm-rooster-ui-v1';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let D=null,ui={tab:'cal',pk:null,day:null,who:null};
+try{Object.assign(ui,JSON.parse(localStorage.getItem(LSUI)||'{}'))}catch(e){}
+
+/* ---------- dates ---------- */
+const ser2iso=s=>new Date(Date.UTC(1899,11,30)+Math.round(s)*864e5).toISOString().slice(0,10);
+const iso2d=s=>new Date(s+'T00:00:00Z');
+const addD=(iso,n)=>{const d=iso2d(iso);d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+const dayDiff=(a,b)=>Math.round((iso2d(a)-iso2d(b))/864e5);
+const wd=iso=>iso2d(iso).getUTCDay();
+const isWE=iso=>{const w=wd(iso);return w===0||w===6};
+const fmtD=iso=>{const d=iso2d(iso);return d.getUTCDate()+' '+MND[d.getUTCMonth()]};
+const fmtL=iso=>WD[wd(iso)]+' '+fmtD(iso);
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function periodTable(y){const o=[{n:1,van:`${y}-01-01`,tot:`${y}-01-31`}];let s=`${y}-02-01`;while(wd(s)!==1)s=addD(s,1);
+  for(let n=2;n<=12;n++){o.push({n,van:s,tot:addD(s,27)});s=addD(s,28)}o.push({n:13,van:s,tot:`${y}-12-31`});return o}
+function isoWeek(iso){const d=iso2d(iso);const t=new Date(d);t.setUTCDate(d.getUTCDate()+4-(d.getUTCDay()||7));const y=new Date(Date.UTC(t.getUTCFullYear(),0,1));return Math.ceil(((t-y)/864e5+1)/7)}
+
+/* ---------- parsing ---------- */
+function makeNorm(codes){const canon={};codes.forEach(c=>canon[c.c.toUpperCase()]=c.c);
+  return x=>{if(x==null)return'';const s=String(x).trim();if(!s)return'';const u=s.toUpperCase();if(u==='X')return'V';return canon[u]||u}}
+function parseNew(wb,fname){
+  const N={};(wb.Workbook&&wb.Workbook.Names||[]).forEach(n=>{if(n.Sheet==null)N[n.Name]=n.Ref});
+  const rf=nm=>{const r=N[nm];if(!r)return null;const m=r.replace(/\$/g,'').match(/^'?(.+?)'?!([A-Z]+\d+)(?::([A-Z]+\d+))?$/);if(!m)return null;return{sh:m[1],a:XLSX.utils.decode_cell(m[2]),b:XLSX.utils.decode_cell(m[3]||m[2])}};
+  const v=(sh,r,c)=>{const x=wb.Sheets[sh]&&wb.Sheets[sh][XLSX.utils.encode_cell({r,c})];return x?x.v:null};
+  const one=nm=>{const r=rf(nm);return r?v(r.sh,r.a.r,r.a.c):null};
+  const grid=nm=>{const r=rf(nm);if(!r)return[];const o=[];for(let i=r.a.r;i<=r.b.r;i++){const row=[];for(let j=r.a.c;j<=r.b.c;j++)row.push(v(r.sh,i,j));o.push(row)}return o};
+  const num=(x,d)=>typeof x==='number'?x:d;
+  const S={hk:num(one('Uren_kern'),9),hg:num(one('Uren_gen'),8),hvk:num(one('Uren_VK'),0),dD:num(one('Doel_D'),2),dL:num(one('Doel_L'),2),gD:num(one('Doel_GD'),1),gL:num(one('Doel_GL'),1),marge:num(one('Marge'),4),maxks:num(one('MaxKS'),2)};
+  const cyc=ser2iso(num(one('CyclusStart'),46419)),jaar=num(one('Jaar'),2027);
+  const cr=rf('Code_Code');let codes=[];
+  if(cr)for(let i=cr.a.r;i<=cr.b.r;i++){const c=v(cr.sh,i,cr.a.c);if(c)codes.push({c:String(c).trim(),b:v(cr.sh,i,cr.a.c+1)||'',cat:v(cr.sh,i,cr.a.c+2)||''})}
+  if(!codes.length)codes=DEFCODES;
+  const norm=makeNorm(codes);
+  let hr=-1;for(let r=0;r<200&&hr<0;r++)if(v('Instellingen',r,1)==='Naam'&&v('Instellingen',r,2)==='Groep')hr=r;
+  if(hr<0)throw new Error('Medewerkerslijst niet gevonden op het tabblad Instellingen.');
+  const ppl=[],gi={Schil:0,Kern:0,Generalist:0};
+  for(let r=hr+1;r<hr+200;r++){const g=v('Instellingen',r,2);if(!g)break;const idx=gi[g]!=null?gi[g]++:0;const nm=v('Instellingen',r,1);
+    const con=[];for(let k=0;k<13;k++){const x=v('Instellingen',r,7+k);con.push(typeof x==='number'?x:null)}
+    if(nm)ppl.push({name:String(nm),g,team:v('Instellingen',r,3)||'',adv:(v('Instellingen',r,4)||'ja')!=='nee',van:num(v('Instellingen',r,5),1),tm:num(v('Instellingen',r,6),99),con,gi:idx})}
+  const NK=gi.Kern,VG=grid('VrijGrid'),SG=grid('SchilGrid');
+  const cycI=iso=>((dayDiff(iso,cyc)%28)+28)%28;
+  const pn=grid('Per_Naam'),pv=grid('Per_Van'),pt=grid('Per_Tot');
+  const out=[];
+  for(let k=0;k<pn.length;k++){
+    if(!pn[k][0])continue;const n=parseInt(String(pn[k][0]).replace(/\D/g,''));const sh='P'+n;if(!wb.Sheets[sh])continue;
+    const van=ser2iso(pv[k][0]),tot=ser2iso(pt[k][0]);
+    let RN=-1,sec={},corrC=-1;
+    for(let r=0;r<200;r++){const a=v(sh,r,0),b=v(sh,r,1);if(b==='Vakantie / feestdag')RN=r;
+      if(typeof a==='string'){const u=a.toUpperCase();if(u.startsWith('SCHIL'))sec.Schil=r;else if(u.startsWith('VASTE KERN'))sec.Kern=r;else if(u.startsWith('GENERALIST')&&sec.Kern!=null)sec.Generalist=r}}
+    for(let r=0;r<16;r++)for(let c=30;c<50;c++)if(v(sh,r,c)==='Corr. uren')corrC=c;
+    const cols=[],days=[],lab=[];
+    for(let c=2;c<40;c++){const d=v(sh,RN-1,c);if(typeof d!=='number')continue;const iso=ser2iso(d);if(iso<van||iso>tot)continue;cols.push(c);days.push(iso);lab.push(v(sh,RN,c)||'')}
+    const people=[];
+    for(const p of ppl){
+      if(p.g!=='Schil'&&!(p.van<=n&&n<=p.tm))continue;const r0=sec[p.g];if(r0==null)continue;const r=r0+1+p.gi;
+      const cells=(p.g==='Schil'&&n>=2)?days.map(d=>norm((SG[p.gi]||[])[cycI(d)])):cols.map(c=>norm(v(sh,r,c)));
+      const vr=p.g==='Kern'?VG[p.gi]:p.g==='Generalist'?VG[NK+p.gi]:null;
+      const marks=vr?days.map(d=>{const x=vr[cycI(d)];return x?String(x).trim().toUpperCase():''}):[];
+      const corr=corrC>=0&&p.g!=='Schil'?num(v(sh,r,corrC),0):0;
+      people.push({name:p.name,g:p.g,team:p.team,adv:p.adv,con:p.g==='Schil'?null:p.con[n-1],corr,cells,marks})}
+    out.push({key:jaar+'-'+String(n).padStart(2,'0'),y:jaar,n,van,tot,status:String(one('Status_P'+n)||''),src:fname,kind:'werkboek',days,lab,people,S,codes})}
+  if(!out.length)throw new Error(`${fname}: geen periodes gevonden.`);
+  return out;
+}
+function parseOld(wb,fname){
+  const ws=wb.Sheets[wb.SheetNames[0]];
+  const v=(r,c)=>{const x=ws[XLSX.utils.encode_cell({r,c})];return x?x.v:null};
+  const sty=(r,c)=>{const x=ws[XLSX.utils.encode_cell({r,c})];return x&&x.s};
+  let n=null,y=null,m;
+  m=String(v(0,0)||'').match(/periode\s*(\d+)/i)||fname.match(/periode\s*(\d+)/i);if(m)n=+m[1];
+  for(let r=0;r<4&&!y;r++)for(let c=0;c<6&&!y;c++){const t=String(v(r,c)||'');const mm=t.match(/(20\d\d)/);if(mm&&/rooster/i.test(t))y=+mm[1]}
+  if(!y){m=fname.match(/-(20\d\d)/);if(m)y=+m[1]}
+  let DR=-1;for(let r=0;r<25&&DR<0;r++){let k=0;for(let c=4;c<45;c++){const x=v(r,c);if(typeof x==='number'&&x>40000&&x<60000)k++}if(k>=7)DR=r}
+  if(DR<0)throw new Error(`${fname}: dit lijkt geen roosterbestand (geen datumrij gevonden).`);
+  if(!n||!y){const ds=[];for(let c=4;c<45;c++){const x=v(DR,c);if(typeof x==='number'&&x>40000)ds.push(ser2iso(x))}
+    const mid=ds[Math.floor(ds.length/2)];if(!y)y=+mid.slice(0,4);
+    if(!n){const mi=y+mid.slice(4);n=(periodTable(y).find(p=>p.van<=mi&&mi<=p.tot)||{n:1}).n}}
+  const per=periodTable(y).find(p=>p.n===n);if(!per)throw new Error(`${fname}: periode ${n} onbekend.`);
+  const nd=dayDiff(per.tot,per.van)+1,md=per.van.slice(5);
+  let C0=-1;for(let c=4;c<50&&C0<0;c++){const x=v(DR,c);if(typeof x==='number'&&ser2iso(x).slice(5)===md)C0=c}
+  if(C0<0)throw new Error(`${fname}: startdatum van periode ${n} niet gevonden.`);
+  const days=[],cols=[];for(let i=0;i<nd;i++){days.push(addD(per.van,i));cols.push(C0+i)}
+  const lab=cols.map(c=>{for(let r=DR-1;r>=Math.max(0,DR-4);r--){const t=v(r,c);if(typeof t==='string'&&t.trim().length>2&&!/^week/i.test(t.trim()))return t.trim()}return''});
+  let conC=-1;for(let r=0;r<50&&conC<0;r++)for(let c=30;c<60;c++)if(String(v(r,c)||'').trim().toUpperCase()==='CON'){conC=c;break}
+  const norm=makeNorm(DEFCODES);
+  const people=[],G=['Schil','Kern','Generalist'];let g=0,gap=0,started=false,team='';
+  for(let r=DR+1;r<DR+80;r++){
+    if(started&&/^(ochtend|middag)/i.test(String(v(r,3)||'').trim()))break;
+    let nm=v(r,3)||v(r,2);const b=v(r,1);
+    if(!nm&&typeof b==='string'&&started&&gap<2&&g>0)nm=b.charAt(0)+b.slice(1).toLowerCase();
+    if(!nm){if(started)gap++;continue}
+    if(started&&gap>=2&&g<2)g++;gap=0;started=true;
+    if(g===0&&typeof b==='string'&&b.trim())team=b.trim();
+    const marks=g===0?[]:cols.map(c=>{const s=sty(r,c);if(!s||s.patternType!=='lightUp')return'';const rgb=String(s.fgColor&&s.fgColor.rgb||'').toUpperCase();return rgb.endsWith('FF0000')?'V':'W'});
+    const con=conC>=0&&g>0&&typeof v(r,conC)==='number'?v(r,conC):null;
+    people.push({name:String(nm).trim(),g:G[g],team:g===0?team:'',adv:!/stagiair|extra/i.test(String(nm)),con,corr:0,cells:cols.map(c=>norm(v(r,c))),marks})}
+  return[{key:y+'-'+String(n).padStart(2,'0'),y,n,van:per.van,tot:per.tot,status:'',src:fname,kind:'periodebestand',days,lab,people,S:{...DEFS},codes:DEFCODES}];
+}
+function parseAny(buf,fname){
+  const wb=XLSX.read(buf,{type:'array',cellStyles:true});
+  if(wb.Sheets.Instellingen&&wb.Sheets.P1)return parseNew(wb,fname);
+  return parseOld(wb,fname);
+}
+
+/* ---------- calculations ---------- */
+const catOf=(P,c)=>{if(!c)return'';const x=P.codes.find(o=>o.c.toUpperCase()===c.toUpperCase());return x?x.cat:'?'};
+const styleOf=(P,c)=>{if(!c)return null;const u=c.toUpperCase();if(CST[u])return CST[u];const cat=catOf(P,c);return cat==='?'?['#FF0000','#fff']:CST[CATST[cat]]||['#eee','#000']};
+function cov(P,i){let kD=0,kL=0,gD=0,gL=0;
+  for(const p of P.people){const c=p.cells[i];if(!c)continue;const cat=catOf(P,c);
+    if(p.g!=='Generalist'){if(cat==='Dagdienst')kD++;if(cat==='Late dienst')kL++}
+    if(p.g==='Kern'){if(cat==='Generalist D')gD++;if(cat==='Generalist L')gL++}
+    if(p.g==='Generalist'){if(cat==='Dagdienst')gD++;if(cat==='Late dienst')gL++}}
+  return{kD,kL,gD,gL}}
+function hours(P,p){let s=0,vk=0;p.cells.forEach(c=>{const cat=catOf(P,c);if(WORK.includes(cat))s++;else if(cat==='Verlof')vk++});
+  const uren=s*(p.g==='Kern'?P.S.hk:P.S.hg)+vk*P.S.hvk+(p.corr||0);return{s,vk,uren,con:p.con,saldo:p.con==null?null:uren-p.con}}
+const cls=(x,lo,hi,we)=>x<lo?'s-lo'+(we?' we':''):x>hi?'s-max':x===lo?'s-ok':'s-hi';
+function problems(P){
+  const S=P.S,days=[],tot={kD:0,kL:0,gD:0,gL:0,over:0};
+  P.days.forEach((d,i)=>{const c=cov(P,i),t=[];
+    const sh=(have,need,lab)=>{if(have<need){t.push({k:'lo',x:`${need-have} ${lab} tekort`});return need-have}return 0};
+    tot.kD+=sh(c.kD,S.dD,'D kern');tot.kL+=sh(c.kL,S.dL,'L kern');tot.gD+=sh(c.gD,S.gD,'D generalist');tot.gL+=sh(c.gL,S.gL,'L generalist');
+    let ov=false;const o=(x,lim,lab)=>{if(x>lim){t.push({k:'hi',x:`${lab} overbezet (${x})`});ov=true}};
+    o(c.kD,S.maxks,'D kern');o(c.kL,S.maxks,'L kern');o(c.gD,S.gD,'D generalist');o(c.gL,S.gL,'L generalist');
+    if(ov)tot.over++;
+    P.people.forEach(p=>{const x=p.cells[i];if(x&&catOf(P,x)==='?')t.push({k:'in',x:`onbekende code "${x}" bij ${p.name}`})});
+    if(t.length)days.push({i,d,t})});
+  const hrs=P.people.filter(p=>p.g!=='Schil'&&p.con!=null).map(p=>({p,h:hours(P,p)})).filter(o=>Math.abs(o.h.saldo)>S.marge).sort((a,b)=>a.h.saldo-b.h.saldo);
+  const vrij=[];P.people.forEach(p=>(p.marks||[]).forEach((m,i)=>{const c=p.cells[i];if(m&&c&&WORK.includes(catOf(P,c)))vrij.push({p,i,m,c})}));
+  vrij.sort((a,b)=>a.i-b.i);
+  return{days,tot,hrs,vrij,open:tot.kD+tot.kL+tot.gD+tot.gL};
+}
+const list=()=>D?Object.values(D.periods).sort((a,b)=>a.van<b.van?-1:1):[];
+const curKey=()=>{const ps=list();if(!ps.length)return null;const t=today();
+  const now=ps.find(p=>p.van<=t&&t<=p.tot);if(now)return now.key;const up=ps.filter(p=>p.van>t);return(up[0]||ps[ps.length-1]).key};
+
+/* ---------- storage ---------- */
+const saveUI=()=>{try{localStorage.setItem(LSUI,JSON.stringify(ui))}catch(e){}};
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(D))}catch(e){}}
+
+/* ---------- rendering ---------- */
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',3200)}
+const chip=(P,c,m)=>{const s=styleOf(P,c)||['transparent','inherit'];return`<span class="chip${m?' m'+m:''}" style="background-color:${s[0]};color:${s[1]}">${esc(c)}</span>`};
+function render(){
+  const nav=$('#nav');
+  if(!D||!list().length){nav.hidden=true;return}
+  nav.hidden=false;
+  const P=D.periods[ui.pk]||D.periods[curKey()];ui.pk=P.key;
+  const cp=problems(D.periods[curKey()]);
+  nav.innerHTML=[['cal','Kalender'],['prob','Problemen'],['who','Per persoon'],['tab','Tabel']].map(([k,t])=>`<button data-tab="${k}" aria-current="${ui.tab===k}">${t}${k==='prob'&&cp.open?`<span class="cnt">${cp.open}</span>`:''}</button>`).join('');
+  const srcs=[...new Set(list().map(p=>p.src))],multiY=new Set(list().map(p=>p.y)).size>1;
+  $('#meta').textContent=`${list().length} periode${list().length>1?'s':''} uit ${srcs.length} bestand${srcs.length>1?'en':''}`;
+  const chips=`<div class="pchips">${list().map(p=>`<button data-pk="${p.key}" aria-current="${p.key===P.key}" class="${p.key===curKey()?'now':''}" title="${fmtD(p.van)} – ${fmtD(p.tot)}">P${p.n}${multiY?' ’'+String(p.y).slice(2):''}</button>`).join('')}</div>`;
+  let h=ui.tab==='prob'?renderProb(P,chips):ui.tab==='who'?renderWho(P,chips):ui.tab==='tab'?renderTab(P,chips):renderCal(P,chips);
+  h+=`<div class="files"><b>Ingelezen bestanden</b><ul>${srcs.map(s=>`<li>${esc(s)}: ${list().filter(p=>p.src===s).map(p=>'P'+p.n).join(', ')}</li>`).join('')}</ul><p>Voeg je een bestand opnieuw toe, dan vervangt het de periodes die erin staan. Een periode die in meerdere bestanden staat, komt uit het laatst toegevoegde bestand.</p><div class="tools"><button class="pri" id="load">Excel toevoegen</button><button id="wipe">Periode wissen</button></div></div>`;
+  $('#main').innerHTML=h;saveUI();
+}
+const pHead=(P,chips,title)=>`<div class="bar"><div><h2>${title} · P${P.n}</h2><div class="meta">${fmtD(P.van)} t/m ${fmtD(P.tot)} ${P.y}${P.status?' · '+esc(P.status):''}${P.key===curKey()?' · huidige periode':''} · uit ${esc(P.src)}</div></div></div>${chips}`;
+function renderCal(P,chips){
+  if(ui.day==null||ui.day<0||ui.day>=P.days.length){const t=P.days.indexOf(today());ui.day=t>=0?t:0}
+  const S=P.S,pr=problems(P),pd=new Set(pr.days.map(x=>x.i));
+  let start=P.van;while(wd(start)!==1)start=addD(start,-1);
+  let end=P.tot;while(wd(end)!==0)end=addD(end,1);
+  let cells='';for(let d=start;d<=end;d=addD(d,1)){const i=P.days.indexOf(d);
+    if(i<0){cells+='<div class="day out"></div>';continue}
+    const c=cov(P,i),we=isWE(d);
+    const pl=[['D',c.kD,S.dD,S.maxks],['L',c.kL,S.dL,S.maxks],['GD',c.gD,S.gD,S.gD],['GL',c.gL,S.gL,S.gL]].map(([t,x,lo,hi])=>`<span class="pill ${cls(x,lo,hi,we)}"></span><span class="pl ${cls(x,lo,hi,we)}">${t} ${x}</span>`).join('');
+    cells+=`<button class="day${we?' we':''}${d===today()?' today':''}" data-day="${i}" aria-pressed="${i===ui.day}" aria-label="${fmtL(d)}"><span class="n">${iso2d(d).getUTCDate()}</span>${P.lab[i]?`<span class="lb">${esc(P.lab[i])}</span>`:''}${pd.has(i)?'<span class="prob"></span>':''}<span class="pills">${pl}</span></button>`}
+  return pHead(P,chips,'Kalender')+`<div class="split" style="margin-top:12px"><div><div class="cal">${['ma','di','wo','do','vr','za','zo'].map(x=>`<div class="wd">${x}</div>`).join('')}${cells}</div>
+   <div class="legend"><span>Streepjes: kern D, kern L, generalist D, generalist L.</span><span><i class="s-ok"></i>precies goed</span><span><i class="s-lo"></i>tekort</span><span><i class="s-max"></i>overbezet</span><span><i style="background:var(--lo);border-radius:50%;width:8px"></i>probleem</span></div></div>
+   <div class="detail">${renderDay(P,ui.day)}</div></div>`;
+}
+function renderDay(P,i){
+  const d=P.days[i],c=cov(P,i),S=P.S,we=isWE(d);
+  const grp=f=>P.people.filter(p=>p.cells[i]&&f(p,catOf(P,p.cells[i])));
+  const ord={Kern:0,Schil:1,Generalist:2};
+  const li=arr=>arr.length?`<ul class="names">${arr.sort((a,b)=>ord[a.g]-ord[b.g]).map(p=>{const m=p.marks&&p.marks[i];return`<li>${chip(P,p.cells[i],m)}<span>${esc(p.name)} <small>${p.g==='Schil'?'schil'+(p.team?' · '+esc(p.team):''):p.g==='Kern'?'kern':'generalist'}${m==='V'?' · vaste vrije dag':m==='W'?' · vrij weekend':''}</small></span></li>`}).join('')}</ul>`:'<p class="empty">Niemand ingeroosterd.</p>';
+  const blk=(t,x,lo,hi,arr)=>`<div class="blk"><div class="t"><h3>${t}</h3><span class="badge ${cls(x,lo,hi,we)}">${x} van ${lo}</span></div>${li(arr)}</div>`;
+  const other=grp((p,cat)=>cat==='Telt als dienst'),off=grp((p,cat)=>cat==='Verlof'||cat==='Vrij'),unk=grp((p,cat)=>cat==='?');
+  return`<div class="hd"><button data-step="-1" aria-label="Vorige dag" ${i===0?'disabled':''}>‹</button><div style="text-align:center"><h2>${fmtL(d)}</h2>${P.lab[i]?`<div class="meta">${esc(P.lab[i])}</div>`:''}</div><button data-step="1" aria-label="Volgende dag" ${i===P.days.length-1?'disabled':''}>›</button></div>
+   ${blk('Dagdienst',c.kD,S.dD,S.maxks,grp((p,cat)=>p.g!=='Generalist'&&cat==='Dagdienst'))}
+   ${blk('Late dienst',c.kL,S.dL,S.maxks,grp((p,cat)=>p.g!=='Generalist'&&cat==='Late dienst'))}
+   ${blk('Generalist dagdienst',c.gD,S.gD,S.gD,grp((p,cat)=>(p.g==='Generalist'&&cat==='Dagdienst')||cat==='Generalist D'))}
+   ${blk('Generalist late dienst',c.gL,S.gL,S.gL,grp((p,cat)=>(p.g==='Generalist'&&cat==='Late dienst')||cat==='Generalist L'))}
+   <div class="blk"><div class="t"><h3>NV, EXT, FLEX, IBT</h3><span class="meta">${other.length}</span></div>${li(other)}</div>
+   ${unk.length?`<div class="blk"><div class="t"><h3 style="color:var(--lo)">Onbekende code</h3></div>${li(unk)}</div>`:''}
+   <div class="blk"><details class="more"><summary>Vrij of verlof (${off.length})</summary>${li(off)}</details></div>`;
+}
+function renderProb(P,chips){
+  const pr=problems(P),S=P.S;
+  const kp=(x,t)=>`<div class="kpi ${x?'bad':''}"><span class="big">${x}</span><small>${t}</small></div>`;
+  let h=pHead(P,chips,'Problemen')+`<div class="kpis" style="margin-top:14px">${kp(pr.tot.kD,'open D kern')}${kp(pr.tot.kL,'open L kern')}${kp(pr.tot.gD+pr.tot.gL,'open generalist')}${kp(pr.tot.over,'dagen overbezet')}${kp(pr.hrs.length,'mensen buiten urenmarge')}</div>`;
+  const t=today(),fut=pr.days.filter(x=>x.d>=t),past=pr.days.filter(x=>x.d<t);
+  const row=x=>`<li><div class="dt"><button class="link" data-goday="${x.i}">${fmtL(x.d)}</button>${isWE(x.d)?'<small>weekend</small>':''}</div><div>${x.t.map(o=>`<span class="tag ${o.k}">${esc(o.x)}</span>`).join('')}</div></li>`;
+  h+=`<section class="ps"><h3>Bezetting per dag</h3>${pr.days.length?`${fut.length?`<ul class="plist">${fut.map(row).join('')}</ul>`:'<p class="empty">Geen problemen meer op komende dagen.</p>'}${past.length?`<details class="more"><summary>${past.length} dag${past.length>1?'en':''} die al voorbij ${past.length>1?'zijn':'is'}</summary><ul class="plist">${past.map(row).join('')}</ul></details>`:''}`:'<p class="empty">Elke dag is goed bezet.</p>'}</section>`;
+  h+=`<section class="ps"><h3>Uren ten opzichte van contract</h3>${pr.hrs.length?`<div class="scroll"><table class="t"><thead><tr><th>Medewerker</th><th>Uren</th><th>Contract</th><th>Verschil</th></tr></thead><tbody>${pr.hrs.map(o=>`<tr><td>${esc(o.p.name)}</td><td>${o.h.uren}</td><td>${o.h.con}</td><td class="${o.h.saldo<0?'sal-lo':'sal-hi'}"><b>${o.h.saldo>0?'+':''}${o.h.saldo}</b></td></tr>`).join('')}</tbody></table></div><p class="meta">Iedereen met meer dan ${S.marge} uur verschil. Uren = diensten (D, L, GIS, NV, EXT, FLEX, IBT) × ${S.hk} u voor de kern of ${S.hg} u voor de generalist${S.hvk?`, VK × ${S.hvk} u`:'; VK telt niet mee'}.</p>`:'<p class="empty">Iedereen zit binnen de marge.</p>'}</section>`;
+  if(pr.vrij.length)h+=`<section class="ps"><h3>Dienst op een vaste vrije dag</h3><ul class="plist">${pr.vrij.map(o=>`<li><div class="dt"><button class="link" data-goday="${o.i}">${fmtL(P.days[o.i])}</button></div><div>${chip(P,o.c,o.m)} ${esc(o.p.name)} <span class="meta">${o.m==='V'?'vaste vrije dag':'vrij weekend'}</span></div></li>`).join('')}</ul><p class="meta">Mag wel, maar ter controle.</p></section>`;
+  return h;
+}
+function renderWho(P,chips){
+  const all=[];list().forEach(q=>q.people.forEach(p=>{if(!all.some(a=>a.name===p.name)&&(p.g!=='Schil'||p.cells.some(Boolean)))all.push({name:p.name,g:p.g})}));
+  if(!ui.who||!all.some(a=>a.name===ui.who))ui.who=(P.people.find(p=>p.g==='Kern')||P.people[0]).name;
+  const opt=g=>{const ns=all.filter(a=>a.g===g).map(a=>a.name).sort();return ns.length?`<optgroup label="${g==='Kern'?'Vaste kern':g}">${ns.map(n=>`<option ${n===ui.who?'selected':''}>${esc(n)}</option>`).join('')}</optgroup>`:''};
+  const p=P.people.find(x=>x.name===ui.who);
+  let h=pHead(P,chips,'Per persoon')+`<div class="who" style="margin-top:14px"><label class="meta" for="whosel">Medewerker</label><select id="whosel">${opt('Kern')}${opt('Generalist')}${opt('Schil')}</select>`;
+  if(!p)return h+`<p class="empty">${esc(ui.who)} staat niet in periode ${P.n}.</p></div>`;
+  const hh=hours(P,p);
+  if(p.g!=='Schil')h+=`<div class="kpis"><div class="kpi"><span class="big">${hh.s}</span><small>diensten</small></div><div class="kpi"><span class="big">${hh.uren}</span><small>uren${hh.con!=null?' van '+hh.con:''}</small></div>${hh.saldo!=null?`<div class="kpi ${Math.abs(hh.saldo)>P.S.marge?'bad':''}"><span class="big">${hh.saldo>0?'+':''}${hh.saldo}</span><small>verschil met contract</small></div>`:''}</div>`;
+  const nAg=p.cells.filter(c=>c&&shiftTimes(P,p,c)).length;
+  h+=`<div class="agenda"><h3>Zet in mijn agenda</h3><p class="meta" style="margin:4px 0 10px">Maakt een agenda-bestand met de diensten van ${esc(p.name)} voor Apple Agenda, Google Agenda of Outlook. Er gaat niets online. Tijden: dagdienst 07:00–16:30 (kern) of 07:00–15:30 (generalist), late dienst 12:30–22:00 (kern) of 13:30–22:00 (generalist), NV/EXT/FLEX 08:00–17:00. GIS-D en GIS-L door de kern krijgen de kerntijden; IBT en opleiding 08:00–17:00. VK, LFU en vrij komen er niet in. Locatie: gerechtsgebouw Breda (Stationslaan 10), behalve bij EXT en IBT.</p>
+   <div class="tools"><select id="agp" aria-label="Periode voor de agenda">${list().map(q=>`<option value="${q.key}" ${q.key===P.key?'selected':''}>P${q.n} ${q.y} (${fmtD(q.van)} – ${fmtD(q.tot)})</option>`).join('')}<option value="alle">Alle ingelezen periodes vanaf vandaag</option></select><button class="pri" id="ics">Zet in mijn agenda</button></div>
+   <p class="meta" style="margin:8px 0 0">Zet je een periode later opnieuw in je agenda, dan worden gewijzigde diensten bijgewerkt. Een dienst die uit het rooster is gehaald, moet je zelf uit je agenda verwijderen.</p></div>`;
+  const rows=P.days.map((d,i)=>{const c=p.cells[i],m=p.marks&&p.marks[i];if(!c&&!m)return'';
+    const desc=c?(P.codes.find(o=>o.c.toUpperCase()===c.toUpperCase())||{}).b||'':m==='V'?'vaste vrije dag':'vrij weekend';
+    return`<li class="${isWE(d)?'we':''}"><span class="d">${fmtL(d)}</span>${c?chip(P,c,m):`<span class="chip m${m}" style="border:1px solid var(--line)"></span>`}<span class="meta">${esc(desc)}</span></li>`}).join('');
+  return h+(rows?`<ul class="plst">${rows}</ul>`:'<p class="empty">Geen diensten in deze periode.</p>')+'</div>';
+}
+function renderTab(P,chips){
+  const S=P.S,nd=P.days.length;
+  let h=pHead(P,chips,'Tabel')+`<div class="gridwrap" style="margin-top:12px"><table class="g"><thead><tr><th class="nm"></th>${P.days.map(d=>`<th class="${isWE(d)?'we':''}" style="font-size:10px;font-weight:400">${WD[wd(d)]}</th>`).join('')}<th class="sum" rowspan="2">Uren</th><th class="sum" rowspan="2">Contr.</th><th class="sum" rowspan="2">Saldo</th></tr><tr><th class="nm">week ${isoWeek(P.van)}–${isoWeek(P.tot)}</th>${P.days.map(d=>`<th class="${isWE(d)?'we':''}">${iso2d(d).getUTCDate()}</th>`).join('')}</tr></thead><tbody>`;
+  const covs=P.days.map((d,i)=>cov(P,i));
+  [['Kern + schil D','kD',S.dD,S.maxks],['Kern + schil L','kL',S.dL,S.maxks],['Generalist D','gD',S.gD,S.gD],['Generalist L','gL',S.gL,S.gL]].forEach(([t,k,lo,hi])=>{h+=`<tr><td class="nm">${t}</td>${covs.map((c,i)=>`<td class="cv ${cls(c[k],lo,hi,isWE(P.days[i]))}">${c[k]}</td>`).join('')}<td colspan="3"></td></tr>`});
+  const sec=t=>`<tr class="sec"><td colspan="${nd+4}">${t}</td></tr>`;
+  const rows=g=>P.people.filter(p=>p.g===g&&(g!=='Schil'||p.cells.some(Boolean))).map(p=>{const hh=hours(P,p);const sc=hh.saldo==null?'':Math.abs(hh.saldo)<=S.marge?'sal-ok':hh.saldo<0?'sal-lo':'sal-hi';
+    return`<tr><td class="nm" title="${esc(p.name)}">${esc(p.name)}</td>${p.cells.map((c,i)=>{const s=styleOf(P,c),m=p.marks&&p.marks[i];return`<td class="c${!c&&isWE(P.days[i])?' we':''}${m?' m'+m:''}"${s?` style="background-color:${s[0]};color:${s[1]}"`:''}>${esc(c)}</td>`}).join('')}<td class="sum">${g==='Schil'?'':hh.uren}</td><td class="sum">${hh.con??''}</td><td class="sum ${sc}"><b>${hh.saldo==null?'':(hh.saldo>0?'+':'')+hh.saldo}</b></td></tr>`}).join('');
+  h+=sec('Vaste kern')+rows('Kern')+sec('Generalist')+rows('Generalist')+sec('Schil (alleen wie deze periode een dienst heeft)')+rows('Schil');
+  return h+'</tbody></table></div>';
+}
+
+/* ---------- agenda (.ics) ---------- */
+const LOCATIE='Gerechtsgebouw Breda, Stationslaan 10, 4815 GW Breda';
+const TIJD={kern:{D:['0700','1630'],L:['1230','2200']},gen:{D:['0700','1530'],L:['1330','2200']},overig:['0800','1700']};
+function shiftTimes(P,p,c){const cat=catOf(P,c),g=p.g==='Generalist'?'gen':'kern';
+  if(cat==='Dagdienst')return{t:TIJD[g].D,n:'Dagdienst'};if(cat==='Late dienst')return{t:TIJD[g].L,n:'Late dienst'};
+  if(cat==='Generalist D')return{t:TIJD[g].D,n:'Generalist dagdienst'};if(cat==='Generalist L')return{t:TIJD[g].L,n:'Generalist late dienst'};
+  if(cat==='Telt als dienst')return{t:TIJD.overig,n:(P.codes.find(o=>o.c.toUpperCase()===c.toUpperCase())||{}).b||c};return null}
+const icsEsc=s=>String(s).replace(/\\/g,'\\\\').replace(/([,;])/g,'\\$1').replace(/\r?\n/g,'\\n');
+const fold=l=>{const o=[];while(l.length>74){o.push(l.slice(0,74));l=' '+l.slice(74)}o.push(l);return o.join('\r\n')};
+function buildIcs(name,periods){
+  const now=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');const slug=name.toLowerCase().replace(/[^a-z0-9]+/g,'-');
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Rooster ZSM Breda//NL','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:Rooster ZSM','X-WR-TIMEZONE:Europe/Amsterdam',
+   'BEGIN:VTIMEZONE','TZID:Europe/Amsterdam','BEGIN:DAYLIGHT','TZOFFSETFROM:+0100','TZOFFSETTO:+0200','TZNAME:CEST','DTSTART:19700329T020000','RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU','END:DAYLIGHT',
+   'BEGIN:STANDARD','TZOFFSETFROM:+0200','TZOFFSETTO:+0100','TZNAME:CET','DTSTART:19701025T030000','RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU','END:STANDARD','END:VTIMEZONE'];
+  let n=0;
+  for(const P of periods){const p=P.people.find(x=>x.name===name);if(!p)continue;
+    P.days.forEach((d,i)=>{const c=p.cells[i];if(!c)return;const st=shiftTimes(P,p,c);if(!st)return;const ds=d.replace(/-/g,'');n++;
+      L.push('BEGIN:VEVENT',`UID:${ds}-${slug}@rooster-zsm-breda`,`DTSTAMP:${now}`,`LAST-MODIFIED:${now}`,`DTSTART;TZID=Europe/Amsterdam:${ds}T${st.t[0]}00`,`DTEND;TZID=Europe/Amsterdam:${ds}T${st.t[1]}00`,
+        fold(`SUMMARY:${icsEsc(c+' · '+st.n)}`),fold(`DESCRIPTION:${icsEsc('Rooster ZSM Breda, periode '+P.n+'. Gemaakt uit het Excel-rooster; controleer bij twijfel het rooster zelf.')}`),...(['EXT','IBT'].includes(c.toUpperCase())?[]:[fold('LOCATION:'+icsEsc(LOCATIE))]),'TRANSP:OPAQUE','END:VEVENT')})}
+  L.push('END:VCALENDAR');return{text:L.join('\r\n')+'\r\n',n};
+}
+async function saveFile(name,text){
+  try{if(typeof claude!=='undefined'&&claude&&claude.use){const dl=await claude.use('downloads');if(dl){await dl.save({filename:name,data:text});return true}}}catch(e){toast('Het agenda-bestand is niet opgeslagen.');return false}
+  const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  if(ios){
+    // Via de service worker krijgt Safari een echt .ics-adres (text/calendar): iOS opent dan het venster om de diensten aan Agenda toe te voegen.
+    try{if('caches' in window&&navigator.serviceWorker&&navigator.serviceWorker.controller){const c=await caches.open('rooster-ics');
+      await c.put('agenda.ics',new Response(text,{headers:{'Content-Type':'text/calendar; charset=utf-8'}}));location.href='agenda.ics?t='+Date.now();return true}}catch(e){}
+    location.href='data:text/calendar;charset=utf-8,'+encodeURIComponent(text);return true}
+  const u=URL.createObjectURL(new Blob([text],{type:'text/calendar;charset=utf-8'}));const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),8000);return true;
+}
+async function makeIcs(){
+  const who=ui.who,v=$('#agp').value;const ps=v==='alle'?list().filter(p=>p.tot>=today()):[D.periods[v]].filter(Boolean);
+  const r=buildIcs(who,ps);if(!r.n){toast('Geen diensten om in de agenda te zetten.');return}
+  const fn=`Rooster ${who} ${v==='alle'?'vanaf '+today():'P'+D.periods[v].n+' '+D.periods[v].y}.ics`.replace(/[\\/:*?"<>|]/g,'');
+  if(await saveFile(fn,r.text))toast(`${r.n} dienst${r.n>1?'en':''} in het agenda-bestand. Open het om ze toe te voegen.`);
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{const t=e.target;
+  const tb=t.closest('[data-tab]');if(tb){ui.tab=tb.dataset.tab;render();scrollTo(0,0);return}
+  const pk=t.closest('[data-pk]');if(pk){ui.pk=pk.dataset.pk;ui.day=null;render();return}
+  const dy=t.closest('[data-day]');if(dy){ui.day=+dy.dataset.day;render();if(innerWidth<960){const el=$('.detail');if(el)el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}return}
+  const st=t.closest('[data-step]');if(st){ui.day+=+st.dataset.step;render();return}
+  const gd=t.closest('[data-goday]');if(gd){ui.day=+gd.dataset.goday;ui.tab='cal';render();scrollTo(0,0);return}
+  if(t.id==='load'){pickFile();return}
+  if(t.id==='ics'){makeIcs();return}
+  if(t.id==='wipe'){$('#mlist').innerHTML=list().map(p=>`<label><input type="checkbox" value="${p.key}"><span><b>P${p.n} ${p.y}</b> <span class="meta">${fmtD(p.van)} – ${fmtD(p.tot)} · ${esc(p.src)}</span></span></label>`).join('');$('#mok').disabled=true;$('#modal').style.display='flex';return}
+});
+document.addEventListener('change',e=>{if(e.target.id==='whosel'){ui.who=e.target.value;render()}});
+document.addEventListener('keydown',e=>{if(ui.tab!=='cal'||!D||/SELECT|INPUT/.test(e.target.tagName))return;const P=D.periods[ui.pk];if(!P)return;
+  if(e.key==='ArrowRight'&&ui.day<P.days.length-1){ui.day++;render()}if(e.key==='ArrowLeft'&&ui.day>0){ui.day--;render()}});
+$('#mlist').addEventListener('change',()=>{$('#mok').disabled=!document.querySelector('#mlist input:checked')});
+$('#mok').onclick=async()=>{const ks=[...document.querySelectorAll('#mlist input:checked')].map(x=>x.value);$('#modal').style.display='none';if(!ks.length)return;
+  ks.forEach(k=>delete D.periods[k]);D.at=new Date().toISOString();const left=Object.keys(D.periods);
+  if(!left.length){D=null;try{localStorage.removeItem(LS)}catch(e){}location.reload();return}
+  ui.pk=null;ui.day=null;saveLocal();render();toast(ks.length+' periode'+(ks.length>1?'s':'')+' verwijderd')};
+$('#mno').onclick=()=>{$('#modal').style.display='none'};
+const pickFile=()=>$('#file').click();$('#load2').onclick=pickFile;
+async function readFiles(files){
+  if(typeof XLSX==='undefined'){toast('De Excel-lezer kon niet laden. Herlaad de pagina.');return}
+  let added=0;const errs=[];
+  for(const f of files){try{const ps=parseAny(await f.arrayBuffer(),f.name);D=D||{periods:{}};
+    if(ps[0].kind==='werkboek')for(const k in D.periods)if(D.periods[k].kind==='werkboek')delete D.periods[k];
+    ps.forEach(p=>{D.periods[p.key]=p;added++})}catch(err){errs.push(err.message||String(err))}}
+  if(added){D.at=new Date().toISOString();ui.pk=null;ui.day=null;saveLocal();render()}
+  const msg=(added?`${added} periode${added>1?'s':''} ingelezen. `:'')+errs.join(' ');
+  if(!added&&!(D&&list().length))$('#err').textContent=msg;else toast(msg);
+}
+$('#file').onchange=e=>{if(e.target.files.length)readFiles([...e.target.files]);e.target.value=''};
+document.body.addEventListener('dragover',e=>{e.preventDefault();const d=$('#drop');if(d)d.classList.add('on')});
+document.body.addEventListener('dragleave',()=>{const d=$('#drop');if(d)d.classList.remove('on')});
+document.body.addEventListener('drop',e=>{e.preventDefault();if(e.dataTransfer.files.length)readFiles([...e.dataTransfer.files])});
+try{const s=localStorage.getItem(LS);if(s)D=JSON.parse(s)}catch(e){}
+render();
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
