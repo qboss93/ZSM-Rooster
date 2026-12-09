@@ -87,6 +87,7 @@ details.more summary{cursor:pointer;color:var(--mut);font-size:14px;min-height:3
 .plist .dt{font-weight:700}.plist .dt small{display:block;font-weight:400;color:var(--mut);font-size:12px}
 .plist button.link{border:0;padding:0;min-height:0;text-align:left;background:none;font-weight:700;text-decoration:underline;text-underline-offset:3px}
 .tag{display:inline-block;font-size:13px;border-radius:5px;padding:1px 7px;margin:2px 4px 2px 0;font-weight:600}
+.adv{margin-top:6px;border-left:4px solid #2E8B57;background:light-dark(#E8F5EC,#17291d);border-radius:6px;padding:6px 10px;font-size:14px}.adv b{color:light-dark(#1d6b3f,#8fd6a8)}.mebox{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:14px}.mebox select{min-width:200px}
 .tag.lo{background:#FFE0E1;color:#9C0006}.tag.hi{background:#E4E4FF;color:#33337a}.tag.in{background:var(--soft);color:var(--ink)}
 section.ps{margin-top:26px}section.ps>h3{font-size:22px;font-family:"Sofia Sans Condensed",sans-serif;font-weight:800;margin-bottom:6px}
 .scroll{overflow-x:auto}
@@ -335,28 +336,42 @@ function renderDay(P,i){
    ${unk.length?`<div class="blk"><div class="t"><h3 style="color:var(--lo)">Onbekende code</h3></div>${li(unk)}</div>`:''}
    <div class="blk"><details class="more"><summary>Vrij of verlof (${off.length})</summary>${li(off)}</details></div>`;
 }
+function allPeople(){const all=[];list().forEach(q=>q.people.forEach(p=>{if(!all.some(a=>a.name===p.name)&&(p.g!=='Schil'||p.cells.some(Boolean)))all.push({name:p.name,g:p.g})}));return all}
+const nameOpts=(all,sel)=>{const opt=g=>{const ns=all.filter(a=>a.g===g).map(a=>a.name).sort();return ns.length?`<optgroup label="${g==='Kern'?'Vaste kern':g}">${ns.map(n=>`<option ${n===sel?'selected':''}>${esc(n)}</option>`).join('')}</optgroup>`:''};return opt('Kern')+opt('Generalist')+opt('Schil')};
+// Advies: de gekozen medewerker ("Ik ben ...") is vrij of heeft NV/FLEX op een dag met een tekort dat hij of zij kan opvullen.
+function advice(P,me,i){
+  const p=me&&P.people.find(q=>q.name===me);if(!p)return'';
+  const c=p.cells[i],up=(c||'').toUpperCase(),cat=catOf(P,c),free=!c||cat==='Vrij',nvf=up==='NV'||up==='FLEX';
+  if(!free&&!nvf)return'';
+  const cv=cov(P,i),S=P.S,need=[];
+  if(p.g!=='Generalist'){if(cv.kD<S.dD)need.push('D');if(cv.kL<S.dL)need.push('L')}
+  if(p.g==='Kern'){if(cv.gD<S.gD)need.push('GIS-D');if(cv.gL<S.gL)need.push('GIS-L')}
+  if(p.g==='Generalist'){if(cv.gD<S.gD)need.push('D');if(cv.gL<S.gL)need.push('L')}
+  if(!need.length)return'';
+  const m=p.marks&&p.marks[i],dn=need.map(x=>'<b>'+x+'</b>').join(' of ');
+  const why=nvf?`Je hebt die dag ${esc(up)}. Als je die ruilt voor een ${dn}, is het tekort (deels) opgelost.`:`Je bent die dag vrij${m==='V'?' (je vaste vrije dag)':m==='W'?' (vrij weekend)':''}. Met een ${dn} is het tekort (deels) opgelost.`;
+  return`<div class="adv"><b>Jij kunt dit oplossen.</b> ${why}</div>`;
+}
 function renderProb(P,chips){
-  const pr=problems(P),S=P.S;
-  const kp=(x,t)=>`<div class="kpi ${x?'bad':''}"><span class="big">${x}</span><small>${t}</small></div>`;
-  let h=pHead(P,chips,'Problemen')+`<div class="kpis" style="margin-top:14px">${kp(pr.tot.kD,'open D kern')}${kp(pr.tot.kL,'open L kern')}${kp(pr.tot.gD+pr.tot.gL,'open generalist')}${kp(pr.tot.over,'dagen overbezet')}${kp(pr.hrs.length,'mensen buiten urenmarge')}</div>`;
+  const pr=problems(P),all=allPeople();
+  if(ui.me&&!all.some(a=>a.name===ui.me))ui.me='';
   const t=today(),fut=pr.days.filter(x=>x.d>=t),past=pr.days.filter(x=>x.d<t);
-  const row=x=>`<li><div class="dt"><button class="link" data-goday="${x.i}">${fmtL(x.d)}</button>${isWE(x.d)?'<small>weekend</small>':''}</div><div>${x.t.map(o=>`<span class="tag ${o.k}">${esc(o.x)}</span>`).join('')}</div></li>`;
+  const nAdv=ui.me?fut.filter(x=>advice(P,ui.me,x.i)).length:0;
+  let h=pHead(P,chips,'Problemen')+`<div class="mebox"><label class="meta" for="mesel">Ik ben</label><select id="mesel"><option value="">kies je naam</option>${nameOpts(all,ui.me)}</select><span class="meta">${ui.me?(nAdv?`Je kunt op ${nAdv} dag${nAdv>1?'en':''} helpen.`:'Geen dagen waarop jij kunt helpen.'):'Kies je naam, dan zie je waar jij kunt helpen. Dit wordt alleen op dit apparaat bewaard.'}</span></div>`;
+  const row=x=>`<li><div class="dt"><button class="link" data-goday="${x.i}">${fmtL(x.d)}</button>${isWE(x.d)?'<small>weekend</small>':''}</div><div>${x.t.map(o=>`<span class="tag ${o.k}">${esc(o.x)}</span>`).join('')}${x.d>=t?advice(P,ui.me,x.i):''}</div></li>`;
   h+=`<section class="ps"><h3>Bezetting per dag</h3>${pr.days.length?`${fut.length?`<ul class="plist">${fut.map(row).join('')}</ul>`:'<p class="empty">Geen problemen meer op komende dagen.</p>'}${past.length?`<details class="more"><summary>${past.length} dag${past.length>1?'en':''} die al voorbij ${past.length>1?'zijn':'is'}</summary><ul class="plist">${past.map(row).join('')}</ul></details>`:''}`:'<p class="empty">Elke dag is goed bezet.</p>'}</section>`;
-  h+=`<section class="ps"><h3>Uren ten opzichte van contract</h3>${pr.hrs.length?`<div class="scroll"><table class="t"><thead><tr><th>Medewerker</th><th>Uren</th><th>Contract</th><th>Verschil</th></tr></thead><tbody>${pr.hrs.map(o=>`<tr><td>${esc(o.p.name)}</td><td>${o.h.uren}</td><td>${o.h.con}</td><td class="${o.h.saldo<0?'sal-lo':'sal-hi'}"><b>${o.h.saldo>0?'+':''}${o.h.saldo}</b></td></tr>`).join('')}</tbody></table></div><p class="meta">Iedereen met meer dan ${S.marge} uur verschil. Uren = diensten (D, L, GIS, NV, EXT, FLEX, IBT) × ${S.hk} u voor de kern of ${S.hg} u voor de generalist${S.hvk?`, VK × ${S.hvk} u`:'; VK telt niet mee'}.</p>`:'<p class="empty">Iedereen zit binnen de marge.</p>'}</section>`;
-  if(pr.vrij.length)h+=`<section class="ps"><h3>Dienst op een vaste vrije dag</h3><ul class="plist">${pr.vrij.map(o=>`<li><div class="dt"><button class="link" data-goday="${o.i}">${fmtL(P.days[o.i])}</button></div><div>${chip(P,o.c,o.m)} ${esc(o.p.name)} <span class="meta">${o.m==='V'?'vaste vrije dag':'vrij weekend'}</span></div></li>`).join('')}</ul><p class="meta">Mag wel, maar ter controle.</p></section>`;
   return h;
 }
 function renderWho(P,chips){
-  const all=[];list().forEach(q=>q.people.forEach(p=>{if(!all.some(a=>a.name===p.name)&&(p.g!=='Schil'||p.cells.some(Boolean)))all.push({name:p.name,g:p.g})}));
-  if(!ui.who||!all.some(a=>a.name===ui.who))ui.who=(P.people.find(p=>p.g==='Kern')||P.people[0]).name;
-  const opt=g=>{const ns=all.filter(a=>a.g===g).map(a=>a.name).sort();return ns.length?`<optgroup label="${g==='Kern'?'Vaste kern':g}">${ns.map(n=>`<option ${n===ui.who?'selected':''}>${esc(n)}</option>`).join('')}</optgroup>`:''};
+  const all=allPeople();
+  if(!ui.who||!all.some(a=>a.name===ui.who))ui.who=ui.me&&all.some(a=>a.name===ui.me)?ui.me:(P.people.find(p=>p.g==='Kern')||P.people[0]).name;
   const p=P.people.find(x=>x.name===ui.who);
-  let h=pHead(P,chips,'Per persoon')+`<div class="who" style="margin-top:14px"><label class="meta" for="whosel">Medewerker</label><select id="whosel">${opt('Kern')}${opt('Generalist')}${opt('Schil')}</select>`;
+  let h=pHead(P,chips,'Per persoon')+`<div class="who" style="margin-top:14px"><label class="meta" for="whosel">Medewerker</label><select id="whosel">${nameOpts(all,ui.who)}</select>`;
   if(!p)return h+`<p class="empty">${esc(ui.who)} staat niet in periode ${P.n}.</p></div>`;
   const hh=hours(P,p);
   if(p.g!=='Schil')h+=`<div class="kpis"><div class="kpi"><span class="big">${hh.s}</span><small>diensten</small></div><div class="kpi"><span class="big">${hh.uren}</span><small>uren${hh.con!=null?' van '+hh.con:''}</small></div>${hh.saldo!=null?`<div class="kpi ${Math.abs(hh.saldo)>P.S.marge?'bad':''}"><span class="big">${hh.saldo>0?'+':''}${hh.saldo}</span><small>verschil met contract</small></div>`:''}</div>`;
   const nAg=p.cells.filter(c=>c&&shiftTimes(P,p,c)).length;
-  h+=`<div class="agenda"><h3>Zet in mijn agenda</h3><p class="meta" style="margin:4px 0 10px">Maakt een agenda-bestand met de diensten van ${esc(p.name)} voor Apple Agenda, Google Agenda of Outlook. Er gaat niets online. Tijden: dagdienst 07:00–16:30 (kern) of 07:00–15:30 (generalist), late dienst 12:30–22:00 (kern) of 13:30–22:00 (generalist), NV/EXT/FLEX 08:00–17:00. GIS-D en GIS-L door de kern krijgen de kerntijden; IBT en opleiding 08:00–17:00. VK, LFU en vrij komen er niet in. Locatie: gerechtsgebouw Breda (Stationslaan 10), behalve bij EXT en IBT.</p>
+  h+=`<div class="agenda"><h3>Zet in mijn agenda</h3><p class="meta" style="margin:4px 0 10px">Maakt een agenda-bestand met de diensten van ${esc(p.name)} voor Apple Agenda, Google Agenda of Outlook.</p>
    <div class="tools"><select id="agp" aria-label="Periode voor de agenda">${list().map(q=>`<option value="${q.key}" ${q.key===P.key?'selected':''}>P${q.n} ${q.y} (${fmtD(q.van)} – ${fmtD(q.tot)})</option>`).join('')}<option value="alle">Alle ingelezen periodes vanaf vandaag</option></select><button class="pri" id="ics">Zet in mijn agenda</button></div>
    <p class="meta" style="margin:8px 0 0">Zet je een periode later opnieuw in je agenda, dan worden gewijzigde diensten bijgewerkt. Een dienst die uit het rooster is gehaald, moet je zelf uit je agenda verwijderen.</p></div>`;
   const rows=P.days.map((d,i)=>{const c=p.cells[i],m=p.marks&&p.marks[i];if(!c&&!m)return'';
@@ -425,7 +440,7 @@ document.addEventListener('click',e=>{const t=e.target;
   if(t.id==='ics'){makeIcs();return}
   if(t.id==='wipe'){$('#mlist').innerHTML=list().map(p=>`<label><input type="checkbox" value="${p.key}"><span><b>P${p.n} ${p.y}</b> <span class="meta">${fmtD(p.van)} – ${fmtD(p.tot)} · ${esc(p.src)}</span></span></label>`).join('');$('#mok').disabled=true;$('#modal').style.display='flex';return}
 });
-document.addEventListener('change',e=>{if(e.target.id==='whosel'){ui.who=e.target.value;render()}});
+document.addEventListener('change',e=>{if(e.target.id==='whosel'){ui.who=e.target.value;render()}if(e.target.id==='mesel'){ui.me=e.target.value;render()}});
 document.addEventListener('keydown',e=>{if(ui.tab!=='cal'||!D||/SELECT|INPUT/.test(e.target.tagName))return;const P=D.periods[ui.pk];if(!P)return;
   if(e.key==='ArrowRight'&&ui.day<P.days.length-1){ui.day++;render()}if(e.key==='ArrowLeft'&&ui.day>0){ui.day--;render()}});
 $('#mlist').addEventListener('change',()=>{$('#mok').disabled=!document.querySelector('#mlist input:checked')});
