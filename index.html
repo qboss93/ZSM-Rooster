@@ -59,7 +59,7 @@ main{padding:16px max(3vw,14px) 80px;max-width:1500px;margin:0 auto}
 .day.today .n{color:var(--bg);background:var(--acc);border-radius:999px;padding:2px 6px;align-self:flex-start}
 .day .lb{font-size:10px;color:#6d28d9;line-height:1.1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:100%}
 .pills{display:grid;grid-template-columns:1fr 1fr;gap:2px;margin-top:auto;width:100%}
-.pill{height:6px;border-radius:3px}.pill.mine{height:9px;outline:2px solid var(--ink);outline-offset:1px}.pl.mine{outline:2px solid var(--ink);outline-offset:1px}.myc{display:inline-block;font-size:10px;font-weight:800;border-radius:4px;padding:1px 3px;align-self:flex-start;line-height:1.1}.legend i.mine-l{background:transparent;outline:2px solid var(--ink);outline-offset:1px}
+.pill{height:6px;border-radius:3px}.detail{touch-action:pan-y}.detail.swl{animation:swl .22s ease-out}.detail.swr{animation:swr .22s ease-out}@keyframes swl{from{transform:translateX(40px);opacity:.3}}@keyframes swr{from{transform:translateX(-40px);opacity:.3}}@media(prefers-reduced-motion:reduce){.detail.swl,.detail.swr{animation:none}}.pill.mine{height:9px;outline:2px solid var(--ink);outline-offset:1px}.pl.mine{outline:2px solid var(--ink);outline-offset:1px}.myc{display:inline-block;font-size:10px;font-weight:800;border-radius:4px;padding:1px 3px;align-self:flex-start;line-height:1.1}.legend i.mine-l{background:transparent;outline:2px solid var(--ink);outline-offset:1px}
 .pl{display:none;font-size:11px;font-weight:700;border-radius:4px;padding:0 4px;color:#000;white-space:nowrap}
 @media(min-width:700px){.pills{gap:3px}.pill{display:none}.pl{display:block}.day{min-height:84px}}
 .s-ok{background:#92D050}.s-lo{background:#FF7C80}.s-lo.we{background:#C0504D;color:#fff!important}.s-hi{background:#CCCCFF}.s-max{background:#CCCCFF}
@@ -449,6 +449,12 @@ document.addEventListener('click',e=>{const t=e.target;
   if(t.id==='ics'){makeIcs();return}
   if(t.id==='wipe'){$('#mlist').innerHTML=list().map(p=>`<label><input type="checkbox" value="${p.key}"><span><b>P${p.n} ${p.y}</b> <span class="meta">${fmtD(p.van)} – ${fmtD(p.tot)} · ${esc(p.src)}</span></span></label>`).join('');$('#mok').disabled=true;$('#modal').style.display='flex';return}
 });
+// Vegen in het daggedeelte van de kalender: naar links = volgende dag, naar rechts = vorige dag.
+let swp=null;
+document.addEventListener('touchstart',e=>{const el=e.target.closest&&e.target.closest('.detail');swp=el&&e.touches.length===1?{x:e.touches[0].clientX,y:e.touches[0].clientY}:null},{passive:true});
+document.addEventListener('touchend',e=>{if(!swp||ui.tab!=='cal'||!D)return;const t=e.changedTouches[0],dx=t.clientX-swp.x,dy=t.clientY-swp.y;swp=null;
+  if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.5)return;const P=D.periods[ui.pk];if(!P)return;const st=dx<0?1:-1,nd=ui.day+st;
+  if(nd<0||nd>=P.days.length)return;ui.day=nd;render();const el=$('.detail');if(el)el.classList.add(st>0?'swl':'swr')},{passive:true});
 document.addEventListener('keydown',e=>{if(ui.tab!=='cal'||!D||/SELECT|INPUT/.test(e.target.tagName))return;const P=D.periods[ui.pk];if(!P)return;
   if(e.key==='ArrowRight'&&ui.day<P.days.length-1){ui.day++;render()}if(e.key==='ArrowLeft'&&ui.day>0){ui.day--;render()}});
 $('#mlist').addEventListener('change',()=>{$('#mok').disabled=!document.querySelector('#mlist input:checked')});
