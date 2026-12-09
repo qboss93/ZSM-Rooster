@@ -141,6 +141,7 @@ nav .cnt{background:var(--hl);color:#fff}
 #melist button{border-radius:10px}
 .plist button.link{color:var(--ink);text-decoration-color:var(--hl);text-decoration-thickness:2px}
 nav[hidden],.mebtn[hidden]{display:none}
+.top{position:sticky;top:0;z-index:31;background:var(--bg)}nav{top:var(--toph,0px)}@media(min-width:960px){.split>.detail{top:calc(var(--toph,0px) + 64px)}}
 </style>
 </head>
 <body>
@@ -336,7 +337,7 @@ function render(){
   h+=`<div class="files"><b>Ingelezen bestanden</b><ul>${srcs.map(s=>`<li>${esc(s)}: ${list().filter(p=>p.src===s).map(p=>'P'+p.n).join(', ')}</li>`).join('')}</ul><p>Voeg je een bestand opnieuw toe, dan vervangt het de periodes die erin staan. Een periode die in meerdere bestanden staat, komt uit het laatst toegevoegde bestand.</p><div class="tools"><button class="pri" id="load">Excel toevoegen</button><button id="wipe">Periode wissen</button></div></div>`;
   $('#main').innerHTML=h;saveUI();
 }
-const pHead=(P,chips,title)=>`<div class="bar"><div><h2>${title} · P${P.n}</h2><div class="meta">${fmtD(P.van)} t/m ${fmtD(P.tot)} ${P.y}${P.status?' · '+esc(P.status):''}${P.key===curKey()?' · huidige periode':''} · uit ${esc(P.src)}</div></div></div>${chips}`;
+const pHead=(P,chips,title)=>`<div class="bar"><div><h2>${title} · Periode ${P.n}</h2><div class="meta">${fmtD(P.van)} t/m ${fmtD(P.tot)} ${P.y}${P.key===curKey()?' · huidige periode':''}</div></div></div>${chips}`;
 function renderCal(P,chips){
   if(ui.day==null||ui.day<0||ui.day>=P.days.length){const t=P.days.indexOf(today());ui.day=t>=0?t:0}
   const S=P.S,pr=problems(P),pd=new Set(pr.days.map(x=>x.i));
@@ -498,6 +499,8 @@ $('#file').onchange=e=>{if(e.target.files.length)readFiles([...e.target.files]);
 document.body.addEventListener('dragover',e=>{e.preventDefault();const d=$('#drop');if(d)d.classList.add('on')});
 document.body.addEventListener('dragleave',()=>{const d=$('#drop');if(d)d.classList.remove('on')});
 document.body.addEventListener('drop',e=>{e.preventDefault();if(e.dataTransfer.files.length)readFiles([...e.dataTransfer.files])});
+// Kop (titel + poppetje) blijft bovenaan staan; de tabbladen zitten er direct onder.
+{const setTop=()=>document.documentElement.style.setProperty('--toph',$('.top').offsetHeight+'px');setTop();if(window.ResizeObserver)new ResizeObserver(setTop).observe($('.top'));addEventListener('resize',setTop)}
 try{const s=localStorage.getItem(LS);if(s)D=JSON.parse(s)}catch(e){}
 if(pruneOld())saveLocal();
 render();
