@@ -172,7 +172,7 @@ textarea{font:inherit;color:inherit;background:var(--bg);border:1.5px solid var(
 .cand{display:grid;gap:2px;text-align:left;border-radius:12px;padding:8px 12px;font-weight:400;width:100%}
 .cand[aria-pressed=true]{border-width:2.5px;box-shadow:inset 0 0 0 1px var(--ink);background:var(--soft)}
 .cand b{font-weight:700}.cand small{color:var(--mut);font-size:13px}
-.cand .tg{display:inline-block;font-size:12px;border-radius:5px;padding:0 6px;margin:2px 4px 0 0;background:var(--soft);color:var(--ink)}.cand .tg.w{background:#FFE7C2;color:#7a4300}
+.tg{display:inline-block;font-size:12px;border-radius:5px;padding:0 6px;margin:2px 4px 0 0;background:var(--soft);color:var(--ink)}.tg.w{background:#FFE7C2;color:#7a4300}
 .modal label.fld{display:grid;border:0;min-height:0;align-items:start}
 @media(max-width:420px){nav button{padding:8px 10px 12px}}
 .info{font-size:13px;color:var(--mut);border-left:3px solid var(--line);padding:2px 0 2px 10px;margin:0}
@@ -186,6 +186,15 @@ textarea{font:inherit;color:inherit;background:var(--bg);border:1.5px solid var(
 .warn{color:#9a4b00}
 .reqs h3,.box h3{margin-top:6px}
 section.ps .req{margin-bottom:8px}
+.drow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}.drow .dl{color:var(--mut);min-width:118px}
+.pick{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.pick .pk{border:0;padding:3px;min-height:44px;border-radius:9px;background:none;display:inline-flex;align-items:center}
+.pick .pk[aria-checked=true]{box-shadow:0 0 0 2.5px var(--ink)}.pick .pk .chip{height:34px;min-width:50px}
+.flow{display:grid;gap:4px;margin:6px 0 2px}
+.fr{display:grid;grid-template-columns:minmax(0,7.5em) auto auto auto;gap:8px;align-items:center;justify-content:start}
+.fw{font-size:14px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.arr{font-size:18px;font-weight:700;color:var(--ink);line-height:1}
+.cand>b{font-size:16px}
 </style>
 </head>
 <body>
@@ -202,6 +211,7 @@ section.ps .req{margin-bottom:8px}
 <div class="toast" id="toast"></div>
 <div class="modal" id="rqmodal"><div id="rqbody"></div></div>
 <div class="modal" id="inmodal"><div id="inbody"></div></div>
+<div class="modal" id="exmodal"><div><h2 style="font-size:24px">Exporteren naar Excel</h2><p style="margin:0">Kies welke periode je wilt exporteren. De app maakt een gevuld roosterbestand met de diensten zoals de app ze nu toont, inclusief goedgekeurde ruilen.</p><div class="plist2" id="exlist"></div><div class="tools"><button class="pri" id="exok">Exporteren</button><button data-close="exmodal">Annuleren</button></div></div></div>
 <div class="modal" id="memodal"><div><h2 style="font-size:24px">Wie ben jij?</h2><p style="margin:0">De app stemt zich dan af op jou: je ziet waar jij kunt helpen en je eigen diensten. Je keuze wordt alleen op dit apparaat onthouden.</p><div id="melist"></div><div class="tools"><button id="meclear">Niemand kiezen</button><button id="meno">Sluiten</button></div></div></div>
 <div class="modal" id="modal"><div><h2 style="font-size:24px">Periode wissen</h2><p style="margin:0">Kies welke periode(s) je uit de app wilt halen. Je Excel-bestanden blijven gewoon bestaan.</p><div class="plist2" id="mlist"></div><div class="tools"><button class="pri" id="mok" disabled>Verwijderen</button><button id="mno">Annuleren</button></div></div></div>
 <script src="xlsx.full.min.js"></script>
@@ -364,7 +374,7 @@ function pruneOld(){if(!D||!D.periods)return 0;const t=today(),ps=Object.values(
 const loaded=()=>D&&D.periods?Object.values(D.periods).sort((a,b)=>a.van<b.van?-1:1):[];
 // Alle periodes: ingelezen + nog lege periodes van de jaren in JAREN (niet ouder dan 2 periodes voor de huidige).
 let _lc={k:null,v:[]};
-function list(){const L=loaded(),k=L.map(p=>p.key).join()+'|'+today();if(_lc.k===k)return _lc.v;
+function list(){const L=loaded(),k=L.map(p=>p.key).join()+'|'+today()+'|'+(D&&D.at||'');if(_lc.k===k)return _lc.v;
   const have=new Set(L.map(p=>p.key)),ys=[...new Set([...JAREN,...L.map(p=>p.y)])],ph=[];
   ys.forEach(y=>periodTable(y).forEach(t=>{const key=y+'-'+String(t.n).padStart(2,'0');if(have.has(key))return;const days=[];for(let d=t.van;d<=t.tot;d=addD(d,1))days.push(d);
     ph.push({key,y,n:t.n,van:t.van,tot:t.tot,status:'',src:'',kind:'leeg',days,lab:days.map(()=>''),people:[],S:{...DEFS},codes:DEFCODES,ph:true})}));
@@ -404,7 +414,8 @@ function render(){
   const chips=`<div class="pchips">${list().map(p=>`<button data-pk="${p.key}" aria-current="${p.key===P.key}" class="${p.key===curKey()?'now':''}" title="${fmtD(p.van)} – ${fmtD(p.tot)}${emp(p)?' · nog leeg':''}"${emp(p)?' data-leeg="1"':''}>P${p.n}${multiY?' ’'+String(p.y).slice(2):''}</button>`).join('')}</div>`;
   let h=L.length?'':`<div class="drop" id="drop"><h2>Nog geen rooster ingelezen</h2><p>Kies het werkboek <b>Zelfroosteren ZSM 2027.xlsx</b> of losse periodebestanden zoals <b>Periode 2-2027 (1-2 tm 28-2).xlsx</b>. De app leest alleen; je Excel verandert niet. Het rooster wordt alleen op dit apparaat bewaard.</p><button class="pri" id="load2">Bestanden kiezen</button></div>`;
   h+=ui.tab==='prob'?renderProb(P,chips):ui.tab==='who'?renderWho(P,chips):ui.tab==='plan'?renderPlan():renderCal(P,chips);
-  h+=`<div class="files"><b>Ingelezen bestanden</b>${srcs.length?`<ul>${srcs.map(s=>`<li>${esc(s)}: ${L.filter(p=>p.src===s).map(p=>'P'+p.n).join(', ')}</li>`).join('')}</ul>`:'<p>Nog geen.</p>'}<p>Grijze periodes en dagen zijn nog leeg: daarvan is nog geen Excel ingelezen. Voeg je een bestand opnieuw toe, dan vervangt het de periodes die erin staan. Een periode die in meerdere bestanden staat, komt uit het laatst toegevoegde bestand.</p><div class="tools"><button class="pri" id="load">Excel toevoegen</button>${L.length?'<button id="wipe">Periode wissen</button>':''}</div></div>`;
+  // Bestanden inlezen, wissen en exporteren: alleen op het tabblad Planner (straks met Supabase lezen alleen planners het rooster in).
+  if(ui.tab==='plan')h+=`<div class="files"><b>Ingelezen bestanden</b>${srcs.length?`<ul>${srcs.map(s=>`<li>${esc(s)}: ${L.filter(p=>p.src===s).map(p=>'P'+p.n).join(', ')}</li>`).join('')}</ul>`:'<p>Nog geen.</p>'}<p>Grijze periodes en dagen zijn nog leeg: daarvan is nog geen Excel ingelezen. Voeg je een bestand opnieuw toe, dan vervangt het de periodes die erin staan. Een periode die in meerdere bestanden staat, komt uit het laatst toegevoegde bestand.</p><div class="tools"><button class="pri" id="load">Excel toevoegen</button>${L.length?'<button id="wipe">Periode wissen</button><button id="export">Exporteren</button>':''}</div></div>`;
   $('#main').innerHTML=h;saveUI();
   if($('#inmodal').style.display==='flex')renderInbox();
   if($('#rqmodal').style.display==='flex')renderReq();
@@ -554,59 +565,64 @@ function candidates(P,me,i,type,want){const myc=me.cells[i]||'',sl=slotOf(P,me,m
     if(dh===0)why.push('geen extra uren');else{why.push(`${fmtS(dh)} uur`);if(h1.saldo!=null){why.push(`komt op ${fmtS(h1.saldo)} t.o.v. contract`);score+=h0.saldo<0?1:3}else score+=2}
     if(m==='V'){why.push('vaste vrije dag');score+=2}else if(m==='W'){why.push('vrij weekend');score+=2}
     if(rest){why.push(rest);score+=5}
-    out.push({q,qc,get,back,dh,score,rest,why,sal:h0.saldo==null?0:h0.saldo})}
+    out.push({q,qc,get,back,dh,score,rest,why,sal:h0.saldo==null?0:h0.saldo,type})}
   return out.sort((a,b)=>a.score-b.score||a.sal-b.sal||a.q.name.localeCompare(b.q.name))}
+// Gewilde dienst gekozen: ruilen met wie die dienst heeft, of laten overnemen door wie vrij is of NV/FLEX heeft (niet bij D/L/GIS).
+function candsFor(P,me,i,want,type){if(type==='over'||type==='ruil')return candidates(P,me,i,type,want);
+  const ruil=candidates(P,me,i,'ruil',want),work=['Dagdienst','Late dienst','Generalist D','Generalist L'].includes(catOf(P,want));
+  const over=work?[]:candidates(P,me,i,'over',want).filter(c=>!ruil.some(x=>x.q.name===c.q.name)).map(c=>({...c,back:want}));
+  return[...ruil,...over].sort((a,b)=>a.score-b.score||a.sal-b.sal||a.q.name.localeCompare(b.q.name))}
+// Gekleurd blokje; leeg = 'vrij'.
+const vchip=(P,c)=>c?chip(P,c):'<span class="chip leegc">vrij</span>';
+// Visuele weergave van een wijziging: per persoon oud blokje → nieuw blokje.
+const flow=(P,rows)=>`<div class="flow">${rows.map(([w,a,b])=>`<div class="fr"><span class="fw">${esc(w)}</span>${vchip(P,a)}<span class="arr" aria-label="wordt">→</span>${vchip(P,b)}</div>`).join('')}</div>`;
+const pOf=r=>per(r.pk)||{codes:DEFCODES};
 // Wat verandert er voor de aanvrager zelf.
 function myEffect(P,me,i,to){const sim={...me,cells:me.cells.slice()};sim.cells[i]=to;const h0=hours(P,me),h1=hours(P,sim),dh=h1.uren-h0.uren;const rest=restWarn(P,me.name,P.days[i],to);
   return`${esc(me.cells[i]||'vrij')} wordt ${esc(to||'vrij')}${dh?` (${fmtS(dh)} uur${h1.saldo!=null?`, je komt op ${fmtS(h1.saldo)} t.o.v. contract`:''})`:', uren blijven gelijk'}${rest?` <span class="warn">· let op: ${esc(rest)}</span>`:''}`}
 const firstName=n=>String(n||'').split(' ')[0];
 const toName=r=>r.to==='*'?'alle collega\'s':r.to;
-function reqLine(r){const w=r.type==='over'?`overnemen; zelf ${esc(r.want)}`:`ruilen${r.want&&r.want!=='*'?' voor '+esc(r.want):''}`;return`${fmtL(r.iso)} · ${esc(r.fromCode)} ${w}`}
+function reqLine(r){const w=r.type==='over'?`overnemen; zelf ${esc(r.want)}`:r.type==='ruil'&&(!r.want||r.want==='*')?'ruilen':`→ ${esc(r.want)}`;return`${fmtL(r.iso)} · ${esc(r.fromCode)} ${w}`}
 // Overzicht van de wijziging (voor planner en betrokkenen).
-function changesHtml(r){const ch=r.changes||[];return ch.length?`<ul>${ch.map(c=>`<li>${esc(c.name)}: ${esc(c.van||'vrij')} → <b>${esc(c.to||'vrij')}</b></li>`).join('')}</ul>`:''}
+function changesHtml(r){const ch=r.changes||[];return ch.length?flow(pOf(r),ch.map(c=>[c.name===ui.me?'Jij':c.name,c.van,c.to])):''}
 
 /* ---------- pop-up: dienstwijziging aanvragen ---------- */
-function openShift(i){ui.rq={pk:ui.pk,i,type:'over',want:'',mode:'een',to:'',note:''};$('#rqmodal').style.display='flex';renderReq()}
+function openShift(i){ui.rq={pk:ui.pk,i,want:'',mode:'een',to:'',note:''};$('#rqmodal').style.display='flex';renderReq()}
 function renderReq(){const q=ui.rq,box=$('#rqbody');if(!q){$('#rqmodal').style.display='none';return}
   const P=per(q.pk),me=P&&P.people.find(p=>p.name===ui.me);if(!me){$('#rqmodal').style.display='none';return}
-  const i=q.i,iso=P.days[i],myc=me.cells[i]||'',desc=myc?(P.codes.find(o=>o.c.toUpperCase()===myc.toUpperCase())||{}).b||'':'';
-  let h=`<div><h2 style="font-size:24px">${fmtL(iso)}</h2><div class="meta" style="display:flex;gap:8px;align-items:center;margin-top:6px">Jouw dienst: ${myc?chip(P,myc):'vrij'} ${esc(desc)}</div></div>`;
+  const i=q.i,iso=P.days[i],myc=me.cells[i]||'',dsc=c=>(P.codes.find(o=>o.c.toUpperCase()===String(c).toUpperCase())||{}).b||'';
+  let h=`<div><h2 style="font-size:24px">${fmtL(iso)}</h2><div class="drow"><span class="dl">Jouw dienst:</span>${vchip(P,myc)}<span class="meta">${esc(dsc(myc))}</span></div>`;
   const ex=dayReq(ui.me,iso);
-  if(ex){h+=`<div class="req"><div class="t1"><span class="dot ${dotOf(ex.status)}"></span>${ST[ex.status]}</div><div class="t2">${ex.from===ui.me?`Jouw verzoek aan ${esc(toName(ex))}: ${reqLine(ex)}`:`Je hebt het verzoek van ${esc(ex.from)} geaccepteerd.`}</div>${ex.changes?`<div class="eff">Wijziging na goedkeuring:${changesHtml(ex)}</div>`:''}${ex.note?`<p class="info">“${esc(ex.note)}”</p>`:''}</div>
+  if(ex){h+=`</div><div class="req"><div class="t1"><span class="dot ${dotOf(ex.status)}"></span>${ST[ex.status]}</div><div class="t2">${ex.from===ui.me?`Jouw verzoek aan ${esc(toName(ex))}`:`Je hebt het verzoek van ${esc(ex.from)} geaccepteerd.`}</div>${ex.changes?changesHtml(ex):flow(P,[['Jij',ex.fromCode,ex.want==='*'?'':ex.want]])}${ex.note?`<p class="info">“${esc(ex.note)}”</p>`:''}</div>
     <div class="tools">${ex.from===ui.me?`<button data-cancel="${esc(ex.id)}">Verzoek intrekken</button>`:''}<button data-close="rqmodal">Sluiten</button></div>`;box.innerHTML=h;return}
-  const seg=(k,v,t)=>`<button data-rq${k}="${v}" aria-pressed="${q[k==='type'?'type':'mode']===v}">${t}</button>`;
-  h+=`<div class="fld">Wat wil je?<div class="seg">${seg('type','over','Laten overnemen')}${seg('type','ruil','Ruilen')}</div></div>`;
-  h+=`<p class="info">${q.type==='over'?'Een collega neemt jouw dienst over. Jij krijgt zelf de dienst die je hieronder kiest.':'Je ruilt je dienst met een collega die op die dag ook werkt: jij krijgt de dienst van je collega, je collega krijgt de jouwe.'}</p>`;
+  // Alle codes die het rooster kent, behalve de huidige. GIS-D/GIS-L alleen voor de vaste kern.
+  const opts=P.codes.map(o=>o.c).filter(c=>!same(c,myc)&&!(me.g!=='Kern'&&['Generalist D','Generalist L'].includes(catOf(P,c))));
+  h+=`<div class="drow"><span class="dl">Gewilde dienst:</span>${q.want?`${vchip(P,q.want)}<span class="meta">${esc(dsc(q.want))}</span>`:'<span class="meta">kies hieronder</span>'}</div>
+    <div class="pick" role="radiogroup" aria-label="Gewilde dienst">${opts.map(c=>`<button class="pk" role="radio" data-want="${esc(c)}" aria-checked="${same(q.want,c)&&!!q.want}" title="${esc(dsc(c))}">${chip(P,c)}</button>`).join('')}</div></div>`;
   let cs=[];
-  if(q.type==='over'){const opts=['NV','EXT','FLEX','VK','V'].filter(c=>!same(c,myc));
-    h+=`<label class="fld">Wat wil je zelf die dag?<select id="rqwant"><option value="">Kies…</option>${opts.map(c=>`<option value="${c}" ${q.want===c?'selected':''}>${c} · ${esc((P.codes.find(o=>o.c===c)||{}).b||c)}</option>`).join('')}</select></label>`;
-    if(q.want){cs=candidates(P,me,i,'over');h+=`<div class="eff"><b>Gevolg voor jou:</b> ${myEffect(P,me,i,q.want)}</div>`}}
-  else{const all=candidates(P,me,i,'ruil','*'),opts=[...new Set(all.map(c=>c.back))];if(q.want&&q.want!=='*'&&!opts.includes(q.want))q.want='*';
-    h+=`<label class="fld">Welke dienst wil je ervoor terug?<select id="rqwant"><option value="*">Maakt niet uit</option>${opts.map(c=>`<option value="${esc(c)}" ${q.want===c?'selected':''}>${esc(c)}</option>`).join('')}</select></label>`;
-    cs=candidates(P,me,i,'ruil',q.want||'*')}
-  const ready=q.type==='ruil'||!!q.want;
-  if(ready){
-    h+=`<div class="fld">Naar wie?<div class="seg">${seg('mode','een','Eén collega')}${seg('mode','alle','Alle collega\'s')}</div></div>`;
-    const cb=c=>`<button class="cand" data-rqto="${esc(c.q.name)}" aria-pressed="${q.to===c.q.name}"><span><b>${esc(c.q.name)}</b> <small>${c.q.g==='Kern'?'kern':'generalist'} · heeft ${esc(c.qc||'vrij')}${q.type==='ruil'?`, jij krijgt ${esc(c.back)}`:''}, krijgt ${esc(c.get)}</small></span><span>${c.why.map(w=>`<span class="tg${/rust|vrije|weekend|vervalt/.test(w)?' w':''}">${esc(w)}</span>`).join('')}</span></button>`;
+  if(q.want){cs=candsFor(P,me,i,q.want);
+    h+=`<div class="fld">Naar wie?<div class="seg"><button data-rqmode="een" aria-pressed="${q.mode==='een'}">Eén collega</button><button data-rqmode="alle" aria-pressed="${q.mode==='alle'}">Alle collega's</button></div></div>`;
+    const tg=c=>c.why.map(w=>`<span class="tg${/rust|vrije|weekend|vervalt/.test(w)?' w':''}">${esc(w)}</span>`).join('');
+    const cb=c=>`<button class="cand" data-rqto="${esc(c.q.name)}" aria-pressed="${q.to===c.q.name}"><b>${esc(c.q.name)}</b>${flow(P,[['Jij',myc,c.back||q.want],[firstName(c.q.name),c.qc,c.get]])}<span>${tg(c)}</span></button>`;
     if(q.mode==='een'){if(q.to&&!cs.some(c=>c.q.name===q.to))q.to='';
-      if(!cs.length)h+=`<p class="empty">Er is op deze dag geen collega die dit kan. Probeer ${q.type==='over'?'ruilen':'overnemen'} of stuur het naar alle collega's.</p>`;
-      else{const top=cs.slice(0,3),rest=cs.slice(3);h+=`<div class="fld">Advies: deze collega's kun je het beste vragen<div class="cands">${top.map(cb).join('')}</div></div>${rest.length?`<details class="more"${rest.some(c=>c.q.name===q.to)?' open':''}><summary>Andere collega's (${rest.length})</summary><div class="cands">${rest.map(cb).join('')}</div></details>`:''}`}
-      if(q.type==='ruil'&&q.to){const c=cs.find(x=>x.q.name===q.to);if(c)h+=`<div class="eff"><b>Gevolg voor jou:</b> ${myEffect(P,me,i,c.back)}</div>`}}
-    else h+=`<p class="info">Het verzoek gaat naar alle collega's van de vaste kern en de generalisten (niet de schil). Alleen wie deze dienst kan doen, ziet het: nu ${cs.length} collega${cs.length===1?'':'\'s'}${cs.length?': '+cs.map(c=>esc(firstName(c.q.name))).join(', '):''}.</p>`;
+      if(!cs.length)h+=`<p class="empty">Er is op deze dag geen collega die dit kan. Kies een andere dienst of stuur het naar alle collega's.</p>`;
+      else{const top=cs.slice(0,3),rest=cs.slice(3);h+=`<div class="fld">Advies: deze collega's kun je het beste vragen<div class="cands">${top.map(cb).join('')}</div></div>${rest.length?`<details class="more"${rest.some(c=>c.q.name===q.to)?' open':''}><summary>Andere collega's (${rest.length})</summary><div class="cands">${rest.map(cb).join('')}</div></details>`:''}`}}
+    else h+=flow(P,[['Jij',myc,q.want]])+`<p class="info">${myEffect(P,me,i,q.want)}. Het verzoek gaat naar alle collega's van de vaste kern en de generalisten (niet de schil). Alleen wie kan ruilen of overnemen, ziet het: nu ${cs.length} collega${cs.length===1?'':'\'s'}${cs.length?': '+cs.map(c=>esc(firstName(c.q.name))).join(', '):''}.</p>`;
     h+=`<label class="fld">Toelichting (mag leeg)<textarea id="rqnote" maxlength="300" placeholder="Bijvoorbeeld: tandarts om 9 uur">${esc(q.note)}</textarea></label>`}
-  const ok=ready&&(q.mode==='alle'?cs.length>0:!!q.to);
+  const ok=!!q.want&&(q.mode==='alle'?cs.length>0:!!q.to);
   h+=`<div class="tools"><button class="pri" id="rqsend" ${ok?'':'disabled'}>Verzoek versturen</button><button data-close="rqmodal">Annuleren</button></div>`;
   if(!Verzoeken.gedeeld)h+=`<p class="info">Proefversie: verzoeken worden nu alleen op dit apparaat bewaard. Collega's zien ze pas op hun eigen telefoon als de gedeelde opslag is aangesloten.</p>`;
   box.innerHTML=h}
 async function sendReq(){const q=ui.rq,P=per(q.pk),me=P.people.find(p=>p.name===ui.me),i=q.i;
-  const r={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),at:new Date().toISOString(),from:ui.me,pk:q.pk,iso:P.days[i],type:q.type,fromCode:me.cells[i]||'',want:q.type==='over'?q.want:(q.want||'*'),to:q.mode==='alle'?'*':q.to,note:(q.note||'').trim(),status:'open',declined:[],by:null,changes:null};
+  const c=q.mode==='een'&&candsFor(P,me,i,q.want).find(x=>x.q.name===q.to);
+  const r={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),at:new Date().toISOString(),from:ui.me,pk:q.pk,iso:P.days[i],type:c?c.type:'auto',fromCode:me.cells[i]||'',want:q.want,to:q.mode==='alle'?'*':q.to,note:(q.note||'').trim(),status:'open',declined:[],by:null,changes:null};
   await Verzoeken.nieuw(r);await loadReq();ui.rq=null;$('#rqmodal').style.display='none';render();toast(`Verzoek verstuurd naar ${toName(r)}.`)}
 
 /* ---------- envelop: binnengekomen verzoeken ---------- */
 // Verzoeken waar deze collega iets mee kan.
 function forMe(name){const n=name||ui.me;return REQ.filter(r=>r.status==='open'&&r.from!==n&&!(r.declined||[]).includes(n)&&(r.to===n||(r.to==='*'&&canTake(r,n)))&&r.iso>=today())}
 function takeInfo(r,name){const P=per(r.pk);if(!P||P.empty)return null;const a=P.people.find(p=>p.name===r.from),i=P.days.indexOf(r.iso);if(!a||i<0)return null;
-  return{P,a,i,c:candidates(P,a,i,r.type,r.want).find(x=>x.q.name===name)||null,moved:!same(a.cells[i],r.fromCode)}}
+  return{P,a,i,c:candsFor(P,a,i,r.want,r.type).find(x=>x.q.name===name)||null,moved:!same(a.cells[i],r.fromCode)}}
 const canTake=(r,n)=>{const t=takeInfo(r,n);return!!(t&&t.c&&!t.moved)};
 // Nieuwe berichten (rood bolletje): nieuwe verzoeken + statuswijzigingen bij je eigen of geaccepteerde verzoeken.
 const seenSet=()=>new Set(ui.seen[ui.me]||[]);
@@ -620,20 +636,21 @@ function renderInbox(){const box=$('#inbody'),s=seenSet(),inc=forMe(),own=mine()
   let h=`<h2 style="font-size:24px">Verzoeken</h2>`;
   h+=`<h3>Voor jou (${inc.length})</h3>`;
   h+=inc.length?`<div class="reqs">${inc.map(r=>{const t=takeInfo(r,ui.me),c=t&&t.c;
-    const x=`<div class="eff"><b>Gevolg voor jouw rooster:</b> ${c?`${fmtL(r.iso)}: ${esc(c.qc||'vrij')} wordt <b>${esc(c.get)}</b>${c.dh?` (${fmtS(c.dh)} uur)`:', uren blijven gelijk'}.${c.why.filter(w=>!/uur$/.test(w)).length?`<br>${c.why.filter(w=>!/uur$/.test(w)).map(w=>/rust/.test(w)?`<span class="warn">Let op: ${esc(w)}</span>`:esc(w)).join(' · ')}`:''}`:'Dit verzoek past niet (meer) bij jouw rooster.'}<br>${esc(firstName(r.from))}: ${esc(r.fromCode)} wordt <b>${esc(r.type==='over'?r.want:c?c.back:r.want)}</b>.</div>${r.note?`<p class="info">“${esc(r.note)}”</p>`:''}
+    const x=c?`<div class="eff"><b>Gevolg voor jouw rooster</b>${flow(t.P,[['Jij',c.qc,c.get],[firstName(r.from),r.fromCode,c.back||r.want]])}<span>${c.why.map(w=>`<span class="tg${/rust|vrije|weekend|vervalt/.test(w)?' w':''}">${esc(w)}</span>`).join('')}</span></div>`:'<div class="eff">Dit verzoek past niet (meer) bij jouw rooster.</div>';
+    const x2=`${x}${r.note?`<p class="info">“${esc(r.note)}”</p>`:''}
       <p class="info">Na jouw akkoord gaat het verzoek naar de planner. Pas na goedkeuring verandert het rooster.</p>
       <div class="tools">${c?`<button class="pri" data-acc="${esc(r.id)}">Akkoord</button>`:''}<button data-dec="${esc(r.id)}">Niet akkoord</button></div>`;
-    return item(r,{t:`${esc(r.from)}`,s:`${r.type==='over'?'Wil dat iemand de dienst overneemt':'Wil ruilen'}${r.to==='*'?' · aan iedereen':' · aan jou'} · ${fmtL(r.iso)} ${esc(r.fromCode)}`,x},!s.has(r.id+':open'))}).join('')}</div>`:'<p class="empty">Geen open verzoeken voor jou.</p>';
+    return item(r,{t:`${esc(r.from)}`,s:`${fmtL(r.iso)} · ${r.type==='over'?'wil dat iemand de dienst overneemt':r.type==='ruil'?'wil ruilen':'wil '+esc(r.want)+' in plaats van '+esc(r.fromCode)}${r.to==='*'?' · aan iedereen':' · aan jou'}`,x:x2},!s.has(r.id+':open'))}).join('')}</div>`:'<p class="empty">Geen open verzoeken voor jou.</p>';
   h+=`<h3>Jouw verzoeken en akkoorden</h3>`;
   h+=own.length?`<div class="reqs">${own.map(r=>{const isNew=(r.from===ui.me?r.status!=='open':['ok','af'].includes(r.status))&&!s.has(r.id+':'+r.status);
-    const x=`${r.changes?`<div class="eff">Wijziging${r.status==='ok'?'':' na goedkeuring'}:${changesHtml(r)}</div>`:''}${r.note?`<p class="info">“${esc(r.note)}”</p>`:''}${r.from===ui.me&&ACTIEF.includes(r.status)?`<div class="tools"><button data-cancel="${esc(r.id)}">Verzoek intrekken</button></div>`:''}`;
+    const x=`${r.changes?`<div class="eff">Wijziging${r.status==='ok'?'':' na goedkeuring'}:${changesHtml(r)}</div>`:r.from===ui.me?`<div class="eff">${flow(pOf(r),[['Jij',r.fromCode,r.want==='*'?'':r.want]])}</div>`:''}${r.note?`<p class="info">“${esc(r.note)}”</p>`:''}${r.from===ui.me&&ACTIEF.includes(r.status)?`<div class="tools"><button data-cancel="${esc(r.id)}">Verzoek intrekken</button></div>`:''}`;
     return item(r,{t:ST[r.status],s:r.from===ui.me?`Jij → ${esc(toName(r))}${r.by?` (akkoord: ${esc(r.by)})`:''} · ${reqLine(r)}`:`Jij nam over van ${esc(r.from)} · ${reqLine(r)}`,x},isNew)}).join('')}</div>`:'<p class="empty">Je hebt nog geen verzoeken verstuurd.</p>';
   h+=`<p class="info"><span class="dot wacht"></span> oranje = je collega is akkoord, het verzoek ligt bij de planner. Pas na goedkeuring wordt het rooster aangepast.</p>`;
   if(!Verzoeken.gedeeld)h+=`<p class="info">Proefversie: verzoeken staan nu alleen op dit apparaat.</p>`;
   h+=`<div class="tools"><button data-close="inmodal">Sluiten</button></div>`;
   box.innerHTML=h}
 async function accept(id){const r=REQ.find(x=>x.id===id),t=r&&takeInfo(r,ui.me);if(!t||!t.c){toast('Dit verzoek past niet meer bij je rooster.');return}
-  const changes=[{name:r.from,iso:r.iso,van:t.a.cells[t.i]||'',to:r.type==='over'?r.want:t.c.back},{name:ui.me,iso:r.iso,van:t.c.qc||'',to:t.c.get}];
+  const changes=[{name:r.from,iso:r.iso,van:t.a.cells[t.i]||'',to:t.c.back||r.want},{name:ui.me,iso:r.iso,van:t.c.qc||'',to:t.c.get}];
   const ok=await Verzoeken.wijzig(id,{status:'wacht',by:ui.me,changes,acceptedAt:new Date().toISOString()},'open');await loadReq();
   if(!ok)toast('Een collega was je net voor.');else{markSeen([id+':wacht']);toast('Akkoord gegeven. Het verzoek ligt nu bij de planner.')}ui.openReq=null;render()}
 async function decline(id){const r=REQ.find(x=>x.id===id);if(!r)return;
@@ -647,7 +664,7 @@ function covText(r){const R=list().find(p=>p.van<=r.iso&&r.iso<=p.tot);const P=R
   const a=cov(P,i),b=cov(sim,i),S=P.S,L=[['kD','Kern D',S.dD],['kL','Kern L',S.dL],['gD','Generalist D',S.gD],['gL','Generalist L',S.gL]].filter(([k])=>a[k]!==b[k]);
   return L.length?L.map(([k,t,n])=>`<span class="tag ${b[k]<n?'lo':'in'}">${t}: ${a[k]} → ${b[k]} (nodig ${n})</span>`).join(''):'<span class="tag in">Bezetting blijft gelijk</span>'}
 function renderPlan(){const W=REQ.filter(r=>r.status==='wacht').sort((a,b)=>a.iso<b.iso?-1:1),OK=REQ.filter(r=>r.status==='ok'&&!r.verwerkt).sort((a,b)=>a.iso<b.iso?-1:1),O=REQ.filter(r=>r.status==='open'&&r.iso>=today()).sort((a,b)=>a.iso<b.iso?-1:1);
-  const card=(r,btn)=>`<div class="req"><div class="t1"><span class="dot ${dotOf(r.status)}"></span>${fmtL(r.iso)} · ${r.type==='over'?'Overnemen':'Ruilen'}</div><div class="t2">${esc(r.from)} vroeg ${esc(toName(r))}${r.by?`, ${esc(r.by)} gaf akkoord`:''}</div><div class="eff">${changesHtml(r)}<div style="margin-top:6px">${covText(r)}</div></div>${r.note?`<p class="info">“${esc(r.note)}”</p>`:''}${btn}</div>`;
+  const card=(r,btn)=>`<div class="req"><div class="t1"><span class="dot ${dotOf(r.status)}"></span>${fmtL(r.iso)} · ${r.type==='over'?'Overnemen':r.type==='ruil'?'Ruilen':'Wijziging'}</div><div class="t2">${esc(r.from)} vroeg ${esc(toName(r))}${r.by?`, ${esc(r.by)} gaf akkoord`:''}</div><div class="eff">${changesHtml(r)}<div style="margin-top:6px">${covText(r)}</div></div>${r.note?`<p class="info">“${esc(r.note)}”</p>`:''}${btn}</div>`;
   let h=`<div class="bar"><div><h2>Planner</h2><div class="meta">Verzoeken die jouw goedkeuring nodig hebben. Hier komen later meer functies bij.</div></div></div>`;
   h+=`<section class="ps"><h3>Ter goedkeuring (${W.length})</h3>${W.length?W.map(r=>card(r,`<div class="tools"><button class="pri" data-pok="${esc(r.id)}">Goedkeuren</button><button data-paf="${esc(r.id)}">Afkeuren</button></div>`)).join(''):'<p class="empty">Er ligt niets ter goedkeuring.</p>'}</section>`;
   h+=`<section class="ps"><h3>Goedgekeurd, nog in Excel zetten (${OK.length})</h3><p class="meta" style="margin:0 0 8px">De app toont deze wijzigingen al in het rooster. Zet ze ook in het Excel-bestand: lees je dat daarna opnieuw in, dan verdwijnen ze hier vanzelf.</p>${OK.map(r=>card(r,`<div class="tools"><button data-pdone="${esc(r.id)}">Staat in Excel</button></div>`)).join('')}</section>`;
@@ -659,6 +676,63 @@ async function plannerSet(id,status){await Verzoeken.wijzig(id,{status,planner:u
 async function markProcessed(){let n=0;for(const r of REQ.filter(r=>r.status==='ok'&&!r.verwerkt&&r.changes)){const raw=D&&D.periods&&D.periods[r.pk];if(!raw)continue;const i=raw.days.indexOf(r.iso);
     if(i>=0&&r.changes.every(c=>{const p=raw.people.find(x=>x.name===c.name);return p&&same(p.cells[i],c.to)})){await Verzoeken.wijzig(r.id,{verwerkt:true});n++}}
   if(n)await loadReq();return n}
+
+/* ---------- exporteren naar Excel ---------- */
+// ExcelJS (kleuren en randen) wordt pas geladen als iemand exporteert.
+const EXJS='exceljs.min.js';
+function loadExcelJS(){return window.ExcelJS?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement('script');sc.src=EXJS;sc.onload=ok;sc.onerror=()=>no(new Error('De Excel-schrijver kon niet laden.'));document.head.appendChild(sc)})}
+function openExport(){const L=loaded().filter(p=>!per(p.key).empty);if(!L.length){toast('Er is geen gevulde periode om te exporteren.');return}
+  const def=L.find(p=>p.key===ui.pk)||L.find(p=>p.key===curKey())||L[0];
+  $('#exlist').innerHTML=L.map(p=>`<label><input type="radio" name="exp" value="${p.key}" ${p.key===def.key?'checked':''}><span><b>P${p.n} ${p.y}</b> <span class="meta">${fmtD(p.van)} – ${fmtD(p.tot)}</span></span></label>`).join('');$('#exmodal').style.display='flex'}
+// Zelfde opbouw als de losse periodebestanden, zodat de app het bestand ook weer kan inlezen.
+async function buildXlsx(P){
+  const wb=new ExcelJS.Workbook();wb.creator='Rooster ZSM';
+  const ws=wb.addWorksheet('Periode '+P.n,{views:[{state:'frozen',xSplit:4,ySplit:11}],properties:{defaultRowHeight:18},pageSetup:{orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,paperSize:9}});
+  const argb=h=>{let x=h.replace('#','').toUpperCase();if(x.length===3)x=x.split('').map(c=>c+c).join('');return'FF'+x},C0=5,nd=P.days.length,TC=C0+nd+1,S=P.S;
+  const thin={style:'thin',color:{argb:'FFD3D9E4'}},box={top:thin,left:thin,bottom:thin,right:thin};
+  const solid=h=>({type:'pattern',pattern:'solid',fgColor:{argb:argb(h)}});
+  ws.getColumn(1).width=14;ws.getColumn(2).width=16;ws.getColumn(3).width=2;ws.getColumn(4).width=31;
+  for(let k=0;k<nd;k++)ws.getColumn(C0+k).width=5.6;ws.getColumn(C0+nd).width=2;for(let k=0;k<4;k++)ws.getColumn(TC+k).width=9;
+  const a1=ws.getCell('A1');a1.value='Periode '+P.n;a1.font={bold:true,size:16,color:{argb:'FF1B3F7A'}};
+  ws.getCell('A2').value=`Rooster ${P.y} · ${fmtD(P.van)} t/m ${fmtD(P.tot)} · ${nd} dagen`;ws.getCell('A2').font={bold:true};
+  const nOk=REQ.filter(r=>r.status==='ok'&&!r.verwerkt&&r.iso>=P.van&&r.iso<=P.tot).length;
+  ws.getCell('A3').value=`Geëxporteerd uit de app op ${new Date().toLocaleDateString('nl-NL')}${nOk?` · inclusief ${nOk} goedgekeurde ruil${nOk>1?'en':''}`:''}`;ws.getCell('A3').font={italic:true,color:{argb:'FF5B6B86'}};
+  // Bezetting per dag (rij 5-8)
+  [['Kern + schil: dagdienst','kD',S.dD,S.maxks],['Kern + schil: late dienst','kL',S.dL,S.maxks],['Generalist: dagdienst','gD',S.gD,S.gD],['Generalist: late dienst','gL',S.gL,S.gL]].forEach(([t,k,lo,hi],j)=>{const r=5+j;
+    ws.getCell(r,4).value=t+' (min '+lo+')';ws.getCell(r,4).font={bold:true};
+    P.days.forEach((d,i)=>{const x=cov(P,i)[k],c=ws.getCell(r,C0+i);c.value=x;c.alignment={horizontal:'center'};c.border=box;c.fill=solid(x<lo?'#FF7C80':x>hi?'#CCCCFF':'#92D050')})});
+  // Feestdagen, weekdag, datum (rij 9-11)
+  P.days.forEach((d,i)=>{const col=C0+i,we=isWE(d);
+    if(P.lab[i]){const c=ws.getCell(9,col);c.value=P.lab[i];c.font={size:8,color:{argb:'FF6D28D9'}}}
+    const w=ws.getCell(10,col);w.value=WD[wd(d)];w.alignment={horizontal:'center'};w.font={bold:we};
+    const c=ws.getCell(11,col);c.value=iso2d(d);c.numFmt='d-m';c.alignment={horizontal:'center',textRotation:90};c.font={bold:true};c.border=box;if(we)c.fill=solid('#E2EFDA')});
+  ws.getRow(11).height=34;
+  ['Diensten','Uren','CON','Saldo'].forEach((t,k)=>{const c=ws.getCell(11,TC+k);c.value=t;c.font={bold:true};c.alignment={horizontal:'center'}});
+  ws.getCell(11,4).value='Naam';ws.getCell(11,4).font={bold:true};ws.getCell(11,2).value='Team';ws.getCell(11,2).font={bold:true};
+  let r=12;
+  const sec=(t,ppl)=>{const c=ws.getCell(r,1);c.value=t;c.font={bold:true,color:{argb:'FF1B3F7A'}};r++;
+    ppl.forEach(p=>{if(p.g==='Schil'&&p.team)ws.getCell(r,2).value=p.team;const n=ws.getCell(r,4);n.value=p.name;n.border=box;
+      P.days.forEach((d,i)=>{const c=ws.getCell(r,C0+i),code=p.cells[i],m=p.marks&&p.marks[i];c.border=box;c.alignment={horizontal:'center'};
+        if(code){const st=styleOf(P,code)||['#EEEEEE','#000000'];c.value=code;c.fill=solid(st[0]);c.font={bold:true,size:9,color:{argb:argb(st[1])}}}
+        else if(m)c.fill={type:'pattern',pattern:'lightUp',fgColor:{argb:m==='V'?'FFFF0000':'FFED7D31'},bgColor:{argb:'FFFFFFFF'}};
+        else if(isWE(d))c.fill=solid('#E2EFDA')});
+      if(p.g!=='Schil'){const hh=hours(P,p);[hh.s,hh.uren,hh.con,hh.saldo].forEach((v,k)=>{const c=ws.getCell(r,TC+k);if(v!=null)c.value=v;c.alignment={horizontal:'center'};c.border=box;
+        if(k===3&&v!=null)c.font={bold:true,color:{argb:Math.abs(v)>S.marge?(v<0?'FFD0021B':'FFB26A00'):'FF2E7D32'}}})}
+      r++});r++};
+  sec('SCHIL',P.people.filter(p=>p.g==='Schil'));sec('VASTE KERN',P.people.filter(p=>p.g==='Kern'));sec('GENERALIST',P.people.filter(p=>p.g==='Generalist'));
+  // Tweede blad: uitleg van de codes
+  const lg=wb.addWorksheet('Codes');lg.getColumn(1).width=10;lg.getColumn(2).width=40;lg.getColumn(3).width=18;
+  lg.addRow(['Code','Omschrijving','Soort']).font={bold:true};
+  P.codes.forEach(o=>{const row=lg.addRow([o.c,o.b,o.cat]),st=styleOf(P,o.c)||['#EEEEEE','#000000'];row.getCell(1).fill=solid(st[0]);row.getCell(1).font={bold:true,color:{argb:argb(st[1])}};row.getCell(1).alignment={horizontal:'center'}});
+  lg.addRow([]);lg.addRow(['','Rood gearceerd = vaste vrije dag, oranje gearceerd = vrij weekend']);
+  return wb.xlsx.writeBuffer()}
+async function exportXlsx(key){$('#exmodal').style.display='none';const P=per(key);if(!P||P.empty)return;
+  try{toast('Excel-bestand wordt gemaakt…');await loadExcelJS();const buf=await buildXlsx(P),dm=d=>{const x=iso2d(d);return x.getUTCDate()+'-'+(x.getUTCMonth()+1)};
+    const fn=`Periode ${P.n}-${P.y} (${dm(P.van)} tm ${dm(P.tot)}).xlsx`;
+    if(await saveBin(fn,buf,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'))toast(fn+' is gemaakt.')}catch(e){toast(e.message||'Exporteren lukte niet.')}}
+async function saveBin(name,buf,mime){
+  try{if(typeof claude!=='undefined'&&claude&&claude.use){const dl=await claude.use('downloads');if(dl){await dl.save({filename:name,data:buf});return true}}}catch(e){toast(e&&e.code==='declined'?'Niet opgeslagen.':'Het bestand is niet opgeslagen.');return false}
+  const u=URL.createObjectURL(new Blob([buf],{type:mime}));const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),10000);return true}
 
 /* ---------- agenda (.ics) ---------- */
 const LOCATIE='Gerechtsgebouw Breda, Stationslaan 10, 4815 GW Breda';
@@ -708,7 +782,9 @@ document.addEventListener('click',e=>{const t=e.target;
   if(t.closest('#mebtn')){openMe();return}
   if(t.closest('#inbox')){openInbox();return}
   const sh=t.closest('[data-shift]');if(sh){openShift(+sh.dataset.shift);return}
-  const ty=t.closest('[data-rqtype]');if(ty){if(ui.rq.type!==ty.dataset.rqtype){ui.rq.type=ty.dataset.rqtype;ui.rq.want=ui.rq.type==='ruil'?'*':'';ui.rq.to=''}renderReq();return}
+  const wt=t.closest('[data-want]');if(wt){ui.rq.want=wt.dataset.want;ui.rq.to='';renderReq();return}
+  if(t.id==='export'){openExport();return}
+  if(t.id==='exok'){const v=document.querySelector('#exlist input:checked');if(v)exportXlsx(v.value);return}
   const md=t.closest('[data-rqmode]');if(md){ui.rq.mode=md.dataset.rqmode;renderReq();return}
   const rt=t.closest('[data-rqto]');if(rt){ui.rq.to=rt.dataset.rqto;renderReq();return}
   if(t.closest('#rqsend')){sendReq();return}
@@ -720,7 +796,7 @@ document.addEventListener('click',e=>{const t=e.target;
   const pa=t.closest('[data-paf]');if(pa){plannerSet(pa.dataset.paf,'af');return}
   const pd=t.closest('[data-pdone]');if(pd){Verzoeken.wijzig(pd.dataset.pdone,{verwerkt:true}).then(loadReq).then(render);return}
   const cl=t.closest('[data-close]');if(cl){$('#'+cl.dataset.close).style.display='none';if(cl.dataset.close==='rqmodal')ui.rq=null;return}
-  if(t.id==='rqmodal'||t.id==='inmodal'){t.style.display='none';if(t.id==='rqmodal')ui.rq=null;return}
+  if(t.id==='rqmodal'||t.id==='inmodal'||t.id==='exmodal'){t.style.display='none';if(t.id==='rqmodal')ui.rq=null;return}
   const me=t.closest('[data-me]');if(me){ui.me=me.dataset.me;$('#memodal').style.display='none';render();return}
   if(t.id==='meclear'){ui.me='';$('#memodal').style.display='none';render();return}
   if(t.id==='meno'||t.id==='memodal'){$('#memodal').style.display='none';return}
@@ -734,10 +810,9 @@ document.addEventListener('touchstart',e=>{const el=e.target.closest&&e.target.c
 document.addEventListener('touchend',e=>{if(!swp||ui.tab!=='cal')return;const t=e.changedTouches[0],dx=t.clientX-swp.x,dy=t.clientY-swp.y;swp=null;
   if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.5)return;const P=per(ui.pk);if(!P)return;const st=dx<0?1:-1,nd=ui.day+st;
   if(nd<0||nd>=P.days.length)return;ui.day=nd;render();const el=$('.detail');if(el)el.classList.add(st>0?'swl':'swr')},{passive:true});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){['rqmodal','inmodal','memodal','modal'].forEach(id=>$('#'+id).style.display='none');ui.rq=null;return}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){['rqmodal','inmodal','memodal','modal','exmodal'].forEach(id=>$('#'+id).style.display='none');ui.rq=null;return}
   if(ui.tab!=='cal'||/SELECT|INPUT|TEXTAREA/.test(e.target.tagName)||document.querySelector('.modal[style*=flex]'))return;const P=per(ui.pk);if(!P)return;
   if(e.key==='ArrowRight'&&ui.day<P.days.length-1){ui.day++;render()}if(e.key==='ArrowLeft'&&ui.day>0){ui.day--;render()}});
-document.addEventListener('change',e=>{if(e.target.id==='rqwant'){ui.rq.want=e.target.value;ui.rq.to='';renderReq()}});
 document.addEventListener('input',e=>{if(e.target.id==='rqnote'&&ui.rq)ui.rq.note=e.target.value});
 $('#mlist').addEventListener('change',()=>{$('#mok').disabled=!document.querySelector('#mlist input:checked')});
 $('#mok').onclick=async()=>{const ks=[...document.querySelectorAll('#mlist input:checked')].map(x=>x.value);$('#modal').style.display='none';if(!ks.length)return;
