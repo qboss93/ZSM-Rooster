@@ -186,6 +186,12 @@ textarea{font:inherit;color:inherit;background:var(--bg);border:1.5px solid var(
 .warn{color:#9a4b00}
 .reqs h3,.box h3{margin-top:6px}
 section.ps .req{margin-bottom:8px}
+.mhead{position:sticky;top:-22px;margin:-22px -22px 0;padding:16px 22px 10px;background:var(--bg);display:flex;align-items:center;justify-content:space-between;gap:10px;z-index:3;border-bottom:1px solid var(--line)}
+.mx{width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;font-size:26px;line-height:1;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.req{position:relative}.rdel{position:absolute;top:6px;right:6px;width:32px;height:32px;min-height:32px;padding:0;border:0;border-radius:50%;font-size:20px;line-height:1;color:var(--mut);background:none;font-weight:400}
+.req>button.rh{padding-right:30px}
+.gcnt{position:absolute;top:8px;right:10px;min-width:24px;height:24px;border-radius:999px;background:var(--ink);color:var(--bg);font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 7px}
+.req.grp>.reqs{margin-top:4px}
 .blk .bt{display:inline-flex;gap:8px;align-items:center}.insb{min-height:36px;padding:4px 14px;font-size:14px;background:#2E8B57;border-color:#2E8B57;color:#fff}
 .pchips{padding:4px 3px 6px}
 .pchips button[data-fase=zelf]{border:3px solid #2E8B57}.pchips button[data-fase=plan]{border:3px solid var(--or)}
@@ -729,9 +735,12 @@ function updates(){return mine().filter(r=>r.status==='voorstel'?false:r.from===
 function unread(){const s=seenSet();return[...vsForMe().filter(r=>!s.has(r.id+':voorstel')),...forMe().filter(r=>!s.has(r.id+':open')),...updates().filter(r=>!s.has(r.id+':'+r.status))]}
 function markSeen(keys){const s=seenSet();keys.forEach(k=>s.add(k));ui.seen[ui.me]=[...s].slice(-400);saveUI()}
 function openInbox(){ui.openReq=null;$('#inmodal').style.display='flex';renderInbox();markSeen(updates().map(r=>r.id+':'+r.status));render()}
-function renderInbox(){const box=$('#inbody'),s=seenSet(),inc=forMe(),own=mine().filter(r=>r.iso>=addD(today(),-14)&&r.status!=='voorstel');
-  const item=(r,body,isNew)=>`<div class="req${isNew?' new':''}"><button class="rh" data-req="${esc(r.id)}" aria-expanded="${ui.openReq===r.id}"><span class="t1"><span class="dot ${dotOf(r.status)}"></span>${body.t}${isNew?'<span class="nb">nieuw</span>':''}</span><span class="t2">${body.s}</span></button>${ui.openReq===r.id?body.x:''}</div>`;
-  let h=`<h2 style="font-size:24px">Verzoeken</h2>`;
+// Verwijderde meldingen (alleen uit de envelop, per persoon op dit apparaat; het verzoek zelf blijft bestaan).
+const hidSet=()=>new Set((ui.hid||{})[ui.me]||[]);
+function hideMsgs(ids){ui.hid=ui.hid||{};const h=hidSet();ids.forEach(i=>h.add(i));ui.hid[ui.me]=[...h].slice(-500);markSeen(ids.flatMap(i=>{const r=REQ.find(x=>x.id===i);return r?[i+':'+r.status]:[]}));render()}
+function renderInbox(){const box=$('#inbody'),s=seenSet(),inc=forMe(),hid=hidSet(),own=mine().filter(r=>r.iso>=addD(today(),-14)&&r.status!=='voorstel'&&!hid.has(r.id));
+  const item=(r,body,isNew,del)=>`<div class="req${isNew?' new':''}">${del?`<button class="rdel" data-hide="${esc(r.id)}" aria-label="Melding verwijderen" title="Verwijderen">×</button>`:''}<button class="rh" data-req="${esc(r.id)}" aria-expanded="${ui.openReq===r.id}"><span class="t1"><span class="dot ${dotOf(r.status)}"></span>${body.t}${isNew?'<span class="nb">nieuw</span>':''}</span><span class="t2">${body.s}</span></button>${ui.openReq===r.id?body.x:''}</div>`;
+  let h=`<div class="mhead"><h2 style="font-size:24px">Berichten</h2><button class="mx" data-close="inmodal" aria-label="Sluiten">×</button></div>`;
   const vs=vsForMe();
   h+=`<h3>Voor jou (${inc.length+vs.length})</h3>`;
   if(vs.length)h+=`<div class="reqs">${vs.map(r=>{const P=pOf(r),x=`<div class="eff"><b>De planner stelt voor</b> in plaats van jouw inschrijving voor ${esc(r.want)}:${flow(P,[['Jij',r.fromCode,r.proposal.want]])}</div>${r.proposal.note?`<p class="info">“${esc(r.proposal.note)}” (${esc(r.proposal.by)})</p>`:''}<div class="tools"><button class="pri" data-vsok="${esc(r.id)}">Accepteren</button><button data-vsno="${esc(r.id)}">Afwijzen</button></div>`;
@@ -743,12 +752,13 @@ function renderInbox(){const box=$('#inbody'),s=seenSet(),inc=forMe(),own=mine()
       <div class="tools">${c?`<button class="pri" data-acc="${esc(r.id)}">Akkoord</button>`:''}<button data-dec="${esc(r.id)}">Niet akkoord</button></div>`;
     return item(r,{t:`${esc(r.from)}`,s:`${fmtL(r.iso)} · ${r.type==='over'?'wil dat iemand de dienst overneemt':r.type==='ruil'?'wil ruilen':'wil '+esc(r.want)+' in plaats van '+esc(r.fromCode)}${r.to==='*'?' · aan iedereen':' · aan jou'}`,x:x2},!s.has(r.id+':open'))}).join('')}</div>`:(vs.length?'':'<p class="empty">Geen open verzoeken voor jou.</p>');
   h+=`<h3>Jouw verzoeken en akkoorden</h3>`;
-  h+=own.length?`<div class="reqs">${own.map(r=>{const isNew=(r.from===ui.me?r.status!=='open':['ok','af'].includes(r.status))&&!s.has(r.id+':'+r.status);
+  const ownItem=r=>{const isNew=(r.from===ui.me?r.status!=='open':['ok','af'].includes(r.status))&&!s.has(r.id+':'+r.status);
     const x=`${r.changes?`<div class="eff">Wijziging${r.status==='ok'?'':' na goedkeuring'}:${changesHtml(r)}</div>`:r.from===ui.me?`<div class="eff">${flow(pOf(r),[['Jij',r.fromCode,r.want==='*'?'':r.want]])}</div>`:''}${r.note?`<p class="info">“${esc(r.note)}”</p>`:''}${r.from===ui.me&&ACTIEF.includes(r.status)?`<div class="tools"><button data-cancel="${esc(r.id)}">Verzoek intrekken</button></div>`:''}`;
-    return item(r,{t:ST[r.status],s:r.from===ui.me?`Jij → ${esc(toName(r))}${r.by?` (akkoord: ${esc(r.by)})`:''} · ${reqLine(r)}`:`Jij nam over van ${esc(r.from)} · ${reqLine(r)}`,x},isNew)}).join('')}</div>`:'<p class="empty">Je hebt nog geen verzoeken verstuurd.</p>';
-  h+=`<p class="info"><span class="dot wacht"></span> oranje = je collega is akkoord, het verzoek ligt bij de planner. Pas na goedkeuring wordt het rooster aangepast.</p>`;
+    return item(r,{t:ST[r.status],s:r.from===ui.me?`Jij → ${esc(toName(r))}${r.by?` (akkoord: ${esc(r.by)})`:''} · ${reqLine(r)}`:`Jij nam over van ${esc(r.from)} · ${reqLine(r)}`,x},isNew,true)};
+  const byS={};own.forEach(r=>(byS[r.status]=byS[r.status]||[]).push(r));
+  h+=own.length?`<div class="reqs">${Object.entries(byS).map(([st,rs])=>{if(rs.length<2)return ownItem(rs[0]);const open=(ui.openGrp||[]).includes(st),nw=rs.filter(r=>!s.has(r.id+':'+r.status)&&st!=='open'&&st!=='wacht').length;
+    return`<div class="req grp${nw?' new':''}"><span class="gcnt" aria-label="${rs.length} meldingen">${rs.length}</span><button class="rh" data-grp="${st}" aria-expanded="${open}"><span class="t1"><span class="dot ${dotOf(st)}"></span>${ST[st]}${nw?'<span class="nb">nieuw</span>':''}</span><span class="t2">${rs.length} meldingen · ${open?'tik om in te vouwen':'tik om uit te vouwen'}</span></button>${open?`<div class="reqs">${rs.map(ownItem).join('')}</div><div class="tools"><button data-hideall="${st}">Alle ${rs.length} verwijderen</button></div>`:''}</div>`}).join('')}</div>`:'<p class="empty">Geen meldingen.</p>';
   if(!Verzoeken.gedeeld)h+=`<p class="info">Proefversie: verzoeken staan nu alleen op dit apparaat.</p>`;
-  h+=`<div class="tools"><button data-close="inmodal">Sluiten</button></div>`;
   box.innerHTML=h}
 async function accept(id){const r=REQ.find(x=>x.id===id),t=r&&takeInfo(r,ui.me);if(!t||!t.c){toast('Dit verzoek past niet meer bij je rooster.');return}
   const changes=[{name:r.from,iso:r.iso,van:t.a.cells[t.i]||'',to:t.c.back||r.want},{name:ui.me,iso:r.iso,van:t.c.qc||'',to:t.c.get}];
@@ -918,6 +928,9 @@ document.addEventListener('click',e=>{const t=e.target;
   const md=t.closest('[data-rqmode]');if(md){ui.rq.mode=md.dataset.rqmode;renderReq();return}
   const rt=t.closest('[data-rqto]');if(rt){ui.rq.to=rt.dataset.rqto;renderReq();return}
   if(t.closest('#rqsend')){sendReq();return}
+  const hd=t.closest('[data-hide]');if(hd){hideMsgs([hd.dataset.hide]);return}
+  const ha=t.closest('[data-hideall]');if(ha){const hid=hidSet();hideMsgs(mine().filter(r=>r.status===ha.dataset.hideall&&!hid.has(r.id)).map(r=>r.id));return}
+  const gp=t.closest('[data-grp]');if(gp){const g=gp.dataset.grp,o=new Set(ui.openGrp||[]);o.has(g)?o.delete(g):o.add(g);ui.openGrp=[...o];renderInbox();return}
   const rq=t.closest('[data-req]');if(rq){const id=rq.dataset.req;ui.openReq=ui.openReq===id?null:id;if(ui.openReq)markSeen([id+':open',id+':voorstel']);render();renderInbox();return}
   const ac=t.closest('[data-acc]');if(ac){accept(ac.dataset.acc);return}
   const dc=t.closest('[data-dec]');if(dc){decline(dc.dataset.dec);return}
