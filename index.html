@@ -406,10 +406,9 @@ function withChanges(P,ch,ovl){const people=P.people.slice();ch.forEach(c=>{cons
     if(j<0){const g=grpOf(c.name);if(!g)return;people.push({name:c.name,g,team:'',adv:true,con:null,corr:0,cells:P.days.map(()=>''),marks:[]});j=people.length-1}
     const p={...people[j],cells:people[j].cells.slice()};p.cells[i]=c.to;people[j]=p;if(ovl)ovl[c.name+'|'+i]=1});return people}
 // Fase van een periode: zelfroosteren vanaf 9 weken voor de start, planfase vanaf 2 weken, vastgesteld vanaf 1 week.
-// Staat in het werkboek al 'Afgesloten' of 'Verstuurd', dan geldt die (latere) fase.
+// Alleen de datum telt (keuze Quinten, 10 dec); de status in het werkboek doet niet mee.
 const FASEN=['dicht','zelf','plan','vast'];
-function phase(P){const t=today();let f=t>=addD(P.van,-7)?'vast':t>=addD(P.van,-14)?'plan':t>=addD(P.van,-84)?'zelf':'dicht';const st=String(P.status||'').toLowerCase();
-  if(st==='verstuurd')f='vast';else if(st==='afgesloten'&&FASEN.indexOf(f)<2)f='plan';return f}
+function phase(P){const t=today();let f=t>=addD(P.van,-7)?'vast':t>=addD(P.van,-14)?'plan':t>=addD(P.van,-84)?'zelf':'dicht';return f}
 const faseTxt=P=>{const f=phase(P);return f==='zelf'?`zelfroosteren tot en met ${fmtD(addD(P.van,-15))}`:f==='plan'?'planfase':f==='vast'?'vastgesteld':`zelfroosteren vanaf ${fmtD(addD(P.van,-84))}`};
 // Een periode zoals de app hem toont: met de door de planner goedgekeurde ruilen erin verwerkt.
 function per(k){const raw=list().find(p=>p.key===k);if(!raw)return null;
