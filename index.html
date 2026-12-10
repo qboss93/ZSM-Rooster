@@ -531,7 +531,7 @@ function renderZelf(P,p){const t=today(),sim={...p,cells:p.cells.slice()};
   let h='';if(p.g!=='Schil'){const hh=hours(P,sim),n=REQ.filter(r=>r.kind==='ins'&&r.from===p.name&&r.status==='wacht'&&r.iso>=P.van&&r.iso<=P.tot).length;
     h+=`<div class="kpis"><div class="kpi"><span class="big">${hh.s}</span><small>diensten${n?' (incl. '+n+' inschrijving'+(n>1?'en':'')+')':''}</small></div><div class="kpi"><span class="big">${hh.uren}</span><small>uren${hh.con!=null?' van '+hh.con:''}</small></div></div>`}
   const rows=P.days.map((d,i)=>{const c=p.cells[i],m=p.marks&&p.marks[i],r=insOf(p.name,d),can=d>=t;
-    const inner=`<span class="d">${fmtL(d)}</span>${r?`<span class="ins">${chip(P,r.want)}</span>`:c?chip(P,c,m):`<span class="chip${m?' m'+m:''}${P.empty?' leegc':''}" style="border:1px dashed var(--line)">${P.empty?'':''}</span>`}<span class="meta">${r?(r.status==='wacht'?'ingeschreven':'')+(c?' (nu '+esc(c)+')':''):m==='V'?'vaste vrije dag':m==='W'?'vrij weekend':c?esc((P.codes.find(o=>o.c.toUpperCase()===c.toUpperCase())||{}).b||''):''}</span>${r?'<span class="rs"><span class="dot wacht"></span>bij planner</span>':''}${can?'<span class="chev" aria-hidden="true">›</span>':''}`;
+    const inner=`<span class="d">${fmtL(d)}</span>${r?`<span class="ins">${chip(P,r.status==='voorstel'?r.proposal.want:r.want)}</span>`:c?chip(P,c,m):`<span class="chip${m?' m'+m:''}${P.empty?' leegc':''}" style="border:1px dashed var(--line)">${P.empty?'':''}</span>`}<span class="meta">${r?(r.status==='wacht'?'ingeschreven':r.status==='voorstel'?'voorstel van de planner':'')+(c?' (nu '+esc(c)+')':''):m==='V'?'vaste vrije dag':m==='W'?'vrij weekend':c?esc((P.codes.find(o=>o.c.toUpperCase()===c.toUpperCase())||{}).b||''):''}</span>${r?(r.status==='voorstel'?'<span class="rs"><span class="dot open"></span>reageer via envelop</span>':'<span class="rs"><span class="dot wacht"></span>bij planner</span>'):''}${can?'<span class="chev" aria-hidden="true">›</span>':''}`;
     return`<li class="${isWE(d)?'we':''}${d===t?' now':''}">${can?`<button class="row" data-ins="${i}" aria-label="${fmtL(d)}: inschrijven">${inner}</button>`:`<span class="row">${inner}</span>`}</li>`}).join('');
   return h+`<ul class="plst">${rows}</ul><div class="legend"><span>Tik op een dag om je in te schrijven.</span><span><span class="dot wacht"></span> ingeschreven, ligt bij de planner</span></div>`}
 function renderWho(P,chips){
@@ -580,9 +580,9 @@ const Verzoeken={
 };
 let REQ=[];
 async function loadReq(){REQ=await Verzoeken.lijst()}
-const ACTIEF=['open','wacht'];
-const ST={open:'Wacht op collega',wacht:'Ligt bij de planner',ok:'Goedgekeurd door de planner',af:'Afgekeurd door de planner',nee:'Niet akkoord van collega',weg:'Ingetrokken'};
-const dotOf=s=>s==='open'?'open':s==='wacht'?'wacht':s==='ok'?'ok':'nee';
+const ACTIEF=['open','wacht','voorstel'];
+const ST={voorstel:'Voorstel van de planner',open:'Wacht op collega',wacht:'Ligt bij de planner',ok:'Goedgekeurd door de planner',af:'Afgekeurd door de planner',nee:'Niet akkoord van collega',weg:'Ingetrokken'};
+const dotOf=s=>s==='open'||s==='voorstel'?'open':s==='wacht'?'wacht':s==='ok'?'ok':'nee';
 function approvedChanges(){return REQ.filter(r=>r.status==='ok'&&!r.verwerkt&&r.changes).sort((a,b)=>a.decidedAt<b.decidedAt?-1:1).flatMap(r=>r.changes)}
 // Loopt er voor deze persoon op deze dag een verzoek?
 function dayReq(name,iso){const rs=REQ.filter(r=>r.iso===iso&&ACTIEF.includes(r.status)&&(r.from===name||r.by===name));return rs.find(r=>r.status==='wacht')||rs[0]||null}
@@ -661,6 +661,23 @@ function renderIns(){const q=ui.rq,box=$('#rqbody'),P=per(q.pk);if(!P)return;
     h+=`<label class="fld">Toelichting (mag leeg)<textarea id="rqnote" maxlength="300">${esc(q.note)}</textarea></label>`}
   h+=`<div class="tools"><button class="pri" id="inssend" ${q.want?'':'disabled'}>${aan?'Aanbieden':'Inschrijven'}</button><button data-close="rqmodal">Annuleren</button></div><p class="info">Na ${aan?'je aanmelding':'je inschrijving'} beslist de planner. Pas na goedkeuring staat het in het rooster.${Verzoeken.gedeeld?'':' Proefversie: dit wordt nu alleen op dit apparaat bewaard.'}</p>`;
   box.innerHTML=h}
+// Planner: een andere dienst voorstellen bij een inschrijving met conflict.
+function renderVs(){const q=ui.rq,box=$('#rqbody'),r=REQ.find(x=>x.id===q.id);if(!r){$('#rqmodal').style.display='none';return}
+  const P=pOf(r),i=P.days?P.days.indexOf(r.iso):-1,me=(P.people||[]).find(p=>p.name===r.from)||{name:r.from,g:grpOf(r.from),cells:(P.days||[]).map(()=>''),marks:[]};
+  const dsc=c=>(P.codes.find(o=>o.c.toUpperCase()===String(c).toUpperCase())||{}).b||'';
+  const opts=P.codes.map(o=>o.c).filter(c=>!same(c,r.want)&&!same(c,r.fromCode)&&!(me.g!=='Kern'&&['Generalist D','Generalist L'].includes(catOf(P,c))));
+  let h=`<div><h2 style="font-size:24px">Voorstel · ${fmtL(r.iso)}</h2><div class="drow"><span class="dl">${esc(firstName(r.from))} wil:</span>${chip(P,r.want)}<span class="meta">${esc(dsc(r.want))}</span></div>
+    <div class="drow"><span class="dl">Jouw voorstel:</span>${q.want?`${chip(P,q.want)}<span class="meta">${esc(dsc(q.want))}</span>`:'<span class="meta">kies hieronder</span>'}</div>
+    <div class="pick" role="radiogroup" aria-label="Voorstel">${opts.map(c=>`<button class="pk" role="radio" data-want="${esc(c)}" aria-checked="${same(q.want,c)&&!!q.want}" title="${esc(dsc(c))}">${chip(P,c)}</button>`).join('')}</div></div>`;
+  if(q.want){h+=flow(P,[[r.from,r.fromCode,q.want]]);if(i>=0){const o=occ(P,i,me,q.want);if(o)h+=o.full?`<div class="warnbox">Ook deze dienst is al voldoende bezet (${o.have+o.pend.length} van ${o.need}).</div>`:`<div class="adv">Er is nog plek: ${o.have+o.pend.length} van ${o.need} bezet.</div>`}
+    h+=`<label class="fld">Toelichting (mag leeg)<textarea id="rqnote" maxlength="300" placeholder="Bijvoorbeeld: de L is al vol, kun je de D doen?">${esc(q.note)}</textarea></label>`}
+  h+=`<div class="tools"><button class="pri" id="vssend" ${q.want?'':'disabled'}>Voorstel versturen</button><button data-close="rqmodal">Annuleren</button></div><p class="info">${esc(firstName(r.from))} krijgt het voorstel in de envelop. Accepteert ${esc(firstName(r.from))} het, dan is het meteen goedgekeurd.</p>`;
+  box.innerHTML=h}
+async function sendVs(){const q=ui.rq;await Verzoeken.wijzig(q.id,{status:'voorstel',proposal:{want:q.want,by:ui.me,note:(q.note||'').trim(),at:new Date().toISOString()}},'wacht');await loadReq();ui.rq=null;$('#rqmodal').style.display='none';render();toast('Voorstel verstuurd.')}
+async function answerVs(id,ok){const r=REQ.find(x=>x.id===id);if(!r||r.status!=='voorstel')return;
+  if(ok)await Verzoeken.wijzig(id,{status:'ok',want:r.proposal.want,changes:[{name:r.from,iso:r.iso,van:r.fromCode,to:r.proposal.want}],planner:r.proposal.by,decidedAt:new Date().toISOString()},'voorstel');
+  else await Verzoeken.wijzig(id,{status:'wacht',proposal:{...r.proposal,rejected:true}},'voorstel');
+  await loadReq();markSeen([id+':voorstel',id+':ok']);ui.openReq=null;render();toast(ok?'Voorstel geaccepteerd. Het staat nu in het rooster.':'Voorstel afgewezen. De planner beslist opnieuw.')}
 async function sendIns(){const q=ui.rq,P=per(q.pk),me=P.people.find(p=>p.name===ui.me),i=q.i,iso=P.days[i],cur=me&&me.cells[i]||'';
   for(const r of REQ.filter(r=>r.kind===q.kind&&r.from===ui.me&&r.iso===iso&&ACTIEF.includes(r.status)))await Verzoeken.wijzig(r.id,{status:'weg'});
   const r={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),at:new Date().toISOString(),kind:q.kind,type:q.kind,from:ui.me,pk:q.pk,iso,fromCode:cur,want:q.want,to:'planner',note:(q.note||'').trim(),status:'wacht',declined:[],by:null,changes:[{name:ui.me,iso,van:cur,to:q.want}]};
@@ -668,6 +685,7 @@ async function sendIns(){const q=ui.rq,P=per(q.pk),me=P.people.find(p=>p.name===
 function openShift(i){ui.rq={pk:ui.pk,i,want:'',mode:'een',to:'',note:''};$('#rqmodal').style.display='flex';renderReq()}
 function renderReq(){const q=ui.rq,box=$('#rqbody');if(!q){$('#rqmodal').style.display='none';return}
   if(q.kind==='ins'||q.kind==='aanbod')return renderIns();
+  if(q.kind==='vs')return renderVs();
   const P=per(q.pk),me=P&&P.people.find(p=>p.name===ui.me);if(!me){$('#rqmodal').style.display='none';return}
   const i=q.i,iso=P.days[i],myc=me.cells[i]||'',dsc=c=>(P.codes.find(o=>o.c.toUpperCase()===String(c).toUpperCase())||{}).b||'';
   let h=`<div><h2 style="font-size:24px">${fmtL(iso)}</h2><div class="drow"><span class="dl">Jouw dienst:</span>${vchip(P,myc)}<span class="meta">${esc(dsc(myc))}</span></div>`;
@@ -699,6 +717,8 @@ async function sendReq(){const q=ui.rq,P=per(q.pk),me=P.people.find(p=>p.name===
 
 /* ---------- envelop: binnengekomen verzoeken ---------- */
 // Verzoeken waar deze collega iets mee kan.
+// Voorstellen van de planner op een inschrijving met conflict.
+const vsForMe=()=>REQ.filter(r=>r.status==='voorstel'&&r.from===ui.me);
 function forMe(name){const n=name||ui.me;return REQ.filter(r=>r.status==='open'&&r.from!==n&&!(r.declined||[]).includes(n)&&(r.to===n||(r.to==='*'&&canTake(r,n)))&&r.iso>=today())}
 function takeInfo(r,name){const P=per(r.pk);if(!P||P.empty)return null;const a=P.people.find(p=>p.name===r.from),i=P.days.indexOf(r.iso);if(!a||i<0)return null;
   return{P,a,i,c:candsFor(P,a,i,r.want,r.type).find(x=>x.q.name===name)||null,moved:!same(a.cells[i],r.fromCode)}}
@@ -706,20 +726,23 @@ const canTake=(r,n)=>{const t=takeInfo(r,n);return!!(t&&t.c&&!t.moved)};
 // Nieuwe berichten (rood bolletje): nieuwe verzoeken + statuswijzigingen bij je eigen of geaccepteerde verzoeken.
 const seenSet=()=>new Set(ui.seen[ui.me]||[]);
 function mine(){return REQ.filter(r=>(r.from===ui.me||r.by===ui.me)&&r.status!=='weg').sort((a,b)=>a.at<b.at?1:-1)}
-function updates(){return mine().filter(r=>r.from===ui.me?r.status!=='open':['ok','af'].includes(r.status))}
-function unread(){const s=seenSet();return[...forMe().filter(r=>!s.has(r.id+':open')),...updates().filter(r=>!s.has(r.id+':'+r.status))]}
+function updates(){return mine().filter(r=>r.status==='voorstel'?false:r.from===ui.me?r.status!=='open':['ok','af'].includes(r.status))}
+function unread(){const s=seenSet();return[...vsForMe().filter(r=>!s.has(r.id+':voorstel')),...forMe().filter(r=>!s.has(r.id+':open')),...updates().filter(r=>!s.has(r.id+':'+r.status))]}
 function markSeen(keys){const s=seenSet();keys.forEach(k=>s.add(k));ui.seen[ui.me]=[...s].slice(-400);saveUI()}
 function openInbox(){ui.openReq=null;$('#inmodal').style.display='flex';renderInbox();markSeen(updates().map(r=>r.id+':'+r.status));render()}
-function renderInbox(){const box=$('#inbody'),s=seenSet(),inc=forMe(),own=mine().filter(r=>r.iso>=addD(today(),-14));
+function renderInbox(){const box=$('#inbody'),s=seenSet(),inc=forMe(),own=mine().filter(r=>r.iso>=addD(today(),-14)&&r.status!=='voorstel');
   const item=(r,body,isNew)=>`<div class="req${isNew?' new':''}"><button class="rh" data-req="${esc(r.id)}" aria-expanded="${ui.openReq===r.id}"><span class="t1"><span class="dot ${dotOf(r.status)}"></span>${body.t}${isNew?'<span class="nb">nieuw</span>':''}</span><span class="t2">${body.s}</span></button>${ui.openReq===r.id?body.x:''}</div>`;
   let h=`<h2 style="font-size:24px">Verzoeken</h2>`;
-  h+=`<h3>Voor jou (${inc.length})</h3>`;
+  const vs=vsForMe();
+  h+=`<h3>Voor jou (${inc.length+vs.length})</h3>`;
+  if(vs.length)h+=`<div class="reqs">${vs.map(r=>{const P=pOf(r),x=`<div class="eff"><b>De planner stelt voor</b> in plaats van jouw inschrijving voor ${esc(r.want)}:${flow(P,[['Jij',r.fromCode,r.proposal.want]])}</div>${r.proposal.note?`<p class="info">“${esc(r.proposal.note)}” (${esc(r.proposal.by)})</p>`:''}<div class="tools"><button class="pri" data-vsok="${esc(r.id)}">Accepteren</button><button data-vsno="${esc(r.id)}">Afwijzen</button></div>`;
+    return item(r,{t:'Voorstel van de planner',s:`${fmtL(r.iso)} · ${esc(r.proposal.want)} in plaats van ${esc(r.want)}`,x},!s.has(r.id+':voorstel'))}).join('')}</div>`;
   h+=inc.length?`<div class="reqs">${inc.map(r=>{const t=takeInfo(r,ui.me),c=t&&t.c;
     const x=c?`<div class="eff"><b>Gevolg voor jouw rooster</b>${flow(t.P,[['Jij',c.qc,c.get],[firstName(r.from),r.fromCode,c.back||r.want]])}<span>${c.why.map(w=>`<span class="tg${/rust|vrije|weekend|vervalt/.test(w)?' w':''}">${esc(w)}</span>`).join('')}</span></div>`:'<div class="eff">Dit verzoek past niet (meer) bij jouw rooster.</div>';
     const x2=`${x}${r.note?`<p class="info">“${esc(r.note)}”</p>`:''}
       <p class="info">Na jouw akkoord gaat het verzoek naar de planner. Pas na goedkeuring verandert het rooster.</p>
       <div class="tools">${c?`<button class="pri" data-acc="${esc(r.id)}">Akkoord</button>`:''}<button data-dec="${esc(r.id)}">Niet akkoord</button></div>`;
-    return item(r,{t:`${esc(r.from)}`,s:`${fmtL(r.iso)} · ${r.type==='over'?'wil dat iemand de dienst overneemt':r.type==='ruil'?'wil ruilen':'wil '+esc(r.want)+' in plaats van '+esc(r.fromCode)}${r.to==='*'?' · aan iedereen':' · aan jou'}`,x:x2},!s.has(r.id+':open'))}).join('')}</div>`:'<p class="empty">Geen open verzoeken voor jou.</p>';
+    return item(r,{t:`${esc(r.from)}`,s:`${fmtL(r.iso)} · ${r.type==='over'?'wil dat iemand de dienst overneemt':r.type==='ruil'?'wil ruilen':'wil '+esc(r.want)+' in plaats van '+esc(r.fromCode)}${r.to==='*'?' · aan iedereen':' · aan jou'}`,x:x2},!s.has(r.id+':open'))}).join('')}</div>`:(vs.length?'':'<p class="empty">Geen open verzoeken voor jou.</p>');
   h+=`<h3>Jouw verzoeken en akkoorden</h3>`;
   h+=own.length?`<div class="reqs">${own.map(r=>{const isNew=(r.from===ui.me?r.status!=='open':['ok','af'].includes(r.status))&&!s.has(r.id+':'+r.status);
     const x=`${r.changes?`<div class="eff">Wijziging${r.status==='ok'?'':' na goedkeuring'}:${changesHtml(r)}</div>`:r.from===ui.me?`<div class="eff">${flow(pOf(r),[['Jij',r.fromCode,r.want==='*'?'':r.want]])}</div>`:''}${r.note?`<p class="info">“${esc(r.note)}”</p>`:''}${r.from===ui.me&&ACTIEF.includes(r.status)?`<div class="tools"><button data-cancel="${esc(r.id)}">Verzoek intrekken</button></div>`:''}`;
@@ -761,7 +784,9 @@ function renderPlan(){const AW=REQ.filter(r=>r.status==='wacht').sort((a,b)=>a.i
   const okb=r=>`<div class="tools"><button class="pri" data-pok="${esc(r.id)}">Goedkeuren</button><button data-paf="${esc(r.id)}">Afkeuren</button></div>`;
   h+=`<section class="ps"><h3>Aanmeldingen voor open diensten (${AB.length})</h3>${AB.length?AB.map(r=>card(r,okb(r))).join(''):'<p class="empty">Niemand heeft zich aangeboden.</p>'}</section>`;
   const CF=insConflicts(IN),nOk=IN.filter(r=>!CF[r.id]).length;
-  h+=`<section class="ps"><h3>Inschrijvingen zelfroosteren (${IN.length})</h3>${IN.length?`<div class="tools" style="margin-bottom:8px"><button class="pri" data-pall="ins" ${nOk?'':'disabled'}>Goedkeuren zonder conflict (${nOk})</button></div><p class="meta" style="margin:0 0 8px">Keurt alle inschrijvingen goed waarbij de dienst niet overbezet raakt en er geen te korte rust ontstaat. Schrijven meer collega's zich in dan er plekken zijn, dan blijven ze allemaal staan voor jouw keuze, ongeacht wie het eerst was.</p>`:''}${IN.length?IN.map(r=>card(r,(CF[r.id]?`<p class="warnbox" style="margin:6px 0 0"><b>Conflict:</b> ${esc(CF[r.id])}</p>`:'')+okb(r))).join(''):'<p class="empty">Geen nieuwe inschrijvingen.</p>'}</section>`;
+  h+=`<section class="ps"><h3>Inschrijvingen zelfroosteren (${IN.length})</h3>${IN.length?`<div class="tools" style="margin-bottom:8px"><button class="pri" data-pall="ins" ${nOk?'':'disabled'}>Goedkeuren zonder conflict (${nOk})</button></div><p class="meta" style="margin:0 0 8px">Keurt alle inschrijvingen goed waarbij de dienst niet overbezet raakt en er geen te korte rust ontstaat. Schrijven meer collega's zich in dan er plekken zijn, dan blijven ze allemaal staan voor jouw keuze, ongeacht wie het eerst was.</p>`:''}${IN.length?IN.map(r=>card(r,(r.proposal&&r.proposal.rejected?`<p class="info" style="margin:6px 0 0">${esc(r.from)} wees je voorstel voor ${esc(r.proposal.want)} af.</p>`:'')+(CF[r.id]?`<p class="warnbox" style="margin:6px 0 0"><b>Conflict:</b> ${esc(CF[r.id])}</p>`:'')+okb(r).replace('</div>',CF[r.id]?`<button data-pvs="${esc(r.id)}">Voorstel</button></div>`:'</div>'))).join(''):'<p class="empty">Geen nieuwe inschrijvingen.</p>'}</section>`;
+  const VS=REQ.filter(r=>r.status==='voorstel').sort((a,b)=>a.iso<b.iso?-1:1);
+  if(VS.length)h+=`<section class="ps"><h3>Voorstellen bij medewerkers (${VS.length})</h3>${VS.map(r=>`<div class="req"><div class="t1"><span class="dot open"></span>${fmtL(r.iso)} · ${esc(r.from)}</div><div class="t2">Ingeschreven voor ${esc(r.want)}, voorstel ${esc(r.proposal.want)}. Wacht op antwoord.</div></div>`).join('')}</section>`;
   h+=`<section class="ps"><h3>Ruilverzoeken ter goedkeuring (${W.length})</h3>${W.length?W.map(r=>card(r,`<div class="tools"><button class="pri" data-pok="${esc(r.id)}">Goedkeuren</button><button data-paf="${esc(r.id)}">Afkeuren</button></div>`)).join(''):'<p class="empty">Er ligt niets ter goedkeuring.</p>'}</section>`;
   h+=`<section class="ps"><h3>Goedgekeurd, nog in Excel zetten (${OK.length})</h3><p class="meta" style="margin:0 0 8px">De app toont deze wijzigingen al in het rooster. Zet ze ook in het Excel-bestand: lees je dat daarna opnieuw in, dan verdwijnen ze hier vanzelf.</p>${OK.length>1?`<div class="tools" style="margin-bottom:8px"><button class="pri" data-pdoneall="1">Alle ${OK.length} afboeken</button></div><p class="meta" style="margin:0 0 8px">Afboeken betekent: staat in Excel. Lees daarna het bijgewerkte Excel-bestand in, anders toont de app weer de oude diensten.</p>`:''}${OK.map(r=>card(r,`<div class="tools"><button data-pdone="${esc(r.id)}">Staat in Excel</button></div>`)).join('')}</section>`;
   h+=`<section class="ps"><h3>Nog bij collega's (${O.length})</h3>${O.length?O.map(r=>`<div class="req"><div class="t1"><span class="dot open"></span>${fmtL(r.iso)}</div><div class="t2">${esc(r.from)} → ${esc(toName(r))} · ${reqLine(r)}</div></div>`).join(''):'<p class="empty">Geen open verzoeken.</p>'}</section>`;
@@ -877,6 +902,10 @@ document.addEventListener('click',e=>{const t=e.target;
   const gd=t.closest('[data-goday]');if(gd){ui.day=+gd.dataset.goday;ui.tab='cal';render();scrollTo(0,0);return}
   if(t.closest('#mebtn')){openMe();return}
   if(t.closest('#inbox')){openInbox();return}
+  const pv=t.closest('[data-pvs]');if(pv){ui.rq={kind:'vs',id:pv.dataset.pvs,want:'',note:''};$('#rqmodal').style.display='flex';renderReq();return}
+  if(t.closest('#vssend')){sendVs();return}
+  const vo=t.closest('[data-vsok]');if(vo){answerVs(vo.dataset.vsok,true);return}
+  const vn=t.closest('[data-vsno]');if(vn){answerVs(vn.dataset.vsno,false);return}
   const ib=t.closest('[data-insday]');if(ib){openIns(+ib.dataset.insday,'ins',ib.dataset.insw);return}
   const ins=t.closest('[data-ins]');if(ins){openIns(+ins.dataset.ins,'ins');return}
   const of=t.closest('[data-offer]');if(of){openIns(+of.dataset.offer,'aanbod');return}
@@ -890,7 +919,7 @@ document.addEventListener('click',e=>{const t=e.target;
   const md=t.closest('[data-rqmode]');if(md){ui.rq.mode=md.dataset.rqmode;renderReq();return}
   const rt=t.closest('[data-rqto]');if(rt){ui.rq.to=rt.dataset.rqto;renderReq();return}
   if(t.closest('#rqsend')){sendReq();return}
-  const rq=t.closest('[data-req]');if(rq){const id=rq.dataset.req;ui.openReq=ui.openReq===id?null:id;if(ui.openReq)markSeen([id+':open']);render();renderInbox();return}
+  const rq=t.closest('[data-req]');if(rq){const id=rq.dataset.req;ui.openReq=ui.openReq===id?null:id;if(ui.openReq)markSeen([id+':open',id+':voorstel']);render();renderInbox();return}
   const ac=t.closest('[data-acc]');if(ac){accept(ac.dataset.acc);return}
   const dc=t.closest('[data-dec]');if(dc){decline(dc.dataset.dec);return}
   const cn=t.closest('[data-cancel]');if(cn){cancelReq(cn.dataset.cancel);return}
