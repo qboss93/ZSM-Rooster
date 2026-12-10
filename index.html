@@ -186,6 +186,7 @@ textarea{font:inherit;color:inherit;background:var(--bg);border:1.5px solid var(
 .warn{color:#9a4b00}
 .reqs h3,.box h3{margin-top:6px}
 section.ps .req{margin-bottom:8px}
+.blk .bt{display:inline-flex;gap:8px;align-items:center}.insb{min-height:36px;padding:4px 14px;font-size:14px;background:#2E8B57;border-color:#2E8B57;color:#fff}
 .pchips{padding:4px 3px 6px}
 .pchips button[data-fase=zelf]{border:3px solid #2E8B57}.pchips button[data-fase=plan]{border:3px solid var(--or)}
 .pchips button[data-leeg][data-fase=zelf]:not([aria-current=true]){border:3px solid #2E8B57}.pchips button[data-leeg][data-fase=plan]:not([aria-current=true]){border:3px solid var(--or)}.pchips button[data-leeg][data-fase=vast]:not([aria-current=true]){border:1.5px solid var(--ink)}
@@ -474,13 +475,16 @@ function renderDay(P,i){
   const grp=f=>P.people.filter(p=>p.cells[i]&&f(p,catOf(P,p.cells[i])));
   const ord={Kern:0,Schil:1,Generalist:2};
   const li=arr=>arr.length?`<ul class="names">${arr.sort((a,b)=>ord[a.g]-ord[b.g]).map(p=>{const m=p.marks&&p.marks[i];return`<li>${chip(P,p.cells[i],m)}<span>${p.name===ui.me?'<b>'+esc(p.name)+' (jij)</b>':esc(p.name)} <small>${p.g==='Schil'?'schil'+(p.team?' · '+esc(p.team):''):p.g==='Kern'?'kern':'generalist'}${m==='V'?' · vaste vrije dag':m==='W'?' · vrij weekend':''}</small></span></li>`}).join('')}</ul>`:'<p class="empty">Niemand ingeroosterd.</p>';
-  const blk=(t,x,lo,hi,arr)=>`<div class="blk"><div class="t"><h3>${t}</h3><span class="badge ${cls(x,lo,hi,we)}">${x} van ${lo}</span></div>${li(arr)}</div>`;
+  // Zelfroosterfase: knop 'Inschrijven' naast een dienst met een tekort, als jij die dienst kunt doen.
+  const g=grpOf(ui.me),canIns=ui.me&&g&&phase(P)==='zelf'&&d>=today()&&!(P.people.find(p=>p.name===ui.me)||{cells:[]}).cells[i];
+  const insB=(sl,x,lo)=>{if(!canIns||x>=lo)return'';const w=codeFor(P,sl,g);return w?`<button class="insb" data-insday="${i}" data-insw="${esc(w)}">Inschrijven</button>`:''};
+  const blk=(t,x,lo,hi,arr,sl)=>`<div class="blk"><div class="t"><h3>${t}</h3><span class="bt">${insB(sl,x,lo)}<span class="badge ${cls(x,lo,hi,we)}">${x} van ${lo}</span></span></div>${li(arr)}</div>`;
   const other=grp((p,cat)=>cat==='Telt als dienst'),off=grp((p,cat)=>cat==='Verlof'||cat==='Vrij'),unk=grp((p,cat)=>cat==='?');
   return`<div class="hd"><button data-step="-1" aria-label="Vorige dag" ${i===0?'disabled':''}>‹</button><div style="text-align:center"><h2>${fmtL(d)}</h2>${P.lab[i]?`<div class="meta">${esc(P.lab[i])}</div>`:''}</div><button data-step="1" aria-label="Volgende dag" ${i===P.days.length-1?'disabled':''}>›</button></div>
-   ${blk('Dagdienst',c.kD,S.dD,S.maxks,grp((p,cat)=>p.g!=='Generalist'&&cat==='Dagdienst'))}
-   ${blk('Late dienst',c.kL,S.dL,S.maxks,grp((p,cat)=>p.g!=='Generalist'&&cat==='Late dienst'))}
-   ${blk('Generalist dagdienst',c.gD,S.gD,S.gD,grp((p,cat)=>(p.g==='Generalist'&&cat==='Dagdienst')||cat==='Generalist D'))}
-   ${blk('Generalist late dienst',c.gL,S.gL,S.gL,grp((p,cat)=>(p.g==='Generalist'&&cat==='Late dienst')||cat==='Generalist L'))}
+   ${blk('Dagdienst',c.kD,S.dD,S.maxks,grp((p,cat)=>p.g!=='Generalist'&&cat==='Dagdienst'),'kD')}
+   ${blk('Late dienst',c.kL,S.dL,S.maxks,grp((p,cat)=>p.g!=='Generalist'&&cat==='Late dienst'),'kL')}
+   ${blk('Generalist dagdienst',c.gD,S.gD,S.gD,grp((p,cat)=>(p.g==='Generalist'&&cat==='Dagdienst')||cat==='Generalist D'),'gD')}
+   ${blk('Generalist late dienst',c.gL,S.gL,S.gL,grp((p,cat)=>(p.g==='Generalist'&&cat==='Late dienst')||cat==='Generalist L'),'gL')}
    <div class="blk"><div class="t"><h3>NV, EXT, FLEX, IBT</h3><span class="meta">${other.length}</span></div>${li(other)}</div>
    ${unk.length?`<div class="blk"><div class="t"><h3 style="color:var(--lo)">Onbekende code</h3></div>${li(unk)}</div>`:''}
    <div class="blk"><details class="more"><summary>Vrij of verlof (${off.length})</summary>${li(off)}</details></div>`;
@@ -634,7 +638,7 @@ function reqLine(r){if(r.kind==='ins'||r.kind==='aanbod')return`${fmtL(r.iso)} �
 function changesHtml(r){const ch=r.changes||[];return ch.length?flow(pOf(r),ch.map(c=>[c.name===ui.me?'Jij':c.name,c.van,c.to])):''}
 
 /* ---------- pop-up: dienstwijziging aanvragen ---------- */
-function openIns(i,kind){ui.rq={kind,pk:ui.pk,i,want:'',note:''};if(kind==='aanbod'){const P=per(ui.pk),n=needOf(P,ui.me,i);if(n.length===1)ui.rq.want=n[0]}$('#rqmodal').style.display='flex';renderReq()}
+function openIns(i,kind,want){ui.rq={kind,pk:ui.pk,i,want:want||'',note:''};if(kind==='aanbod'){const P=per(ui.pk),n=needOf(P,ui.me,i);if(n.length===1)ui.rq.want=n[0]}$('#rqmodal').style.display='flex';renderReq()}
 // Hoe vol is deze dienst al (inclusief inschrijvingen en aanmeldingen van anderen)?
 function occ(P,i,me,want){const sl=slotOf(P,me,want);if(!sl||sl.startsWith('x:'))return null;const S=P.S,iso=P.days[i];
   const lim={kD:[S.dD,S.maxks],kL:[S.dL,S.maxks],gD:[S.gD,S.gD],gL:[S.gL,S.gL]}[sl];
@@ -873,6 +877,7 @@ document.addEventListener('click',e=>{const t=e.target;
   const gd=t.closest('[data-goday]');if(gd){ui.day=+gd.dataset.goday;ui.tab='cal';render();scrollTo(0,0);return}
   if(t.closest('#mebtn')){openMe();return}
   if(t.closest('#inbox')){openInbox();return}
+  const ib=t.closest('[data-insday]');if(ib){openIns(+ib.dataset.insday,'ins',ib.dataset.insw);return}
   const ins=t.closest('[data-ins]');if(ins){openIns(+ins.dataset.ins,'ins');return}
   const of=t.closest('[data-offer]');if(of){openIns(+of.dataset.offer,'aanbod');return}
   if(t.closest('#inssend')){sendIns();return}
