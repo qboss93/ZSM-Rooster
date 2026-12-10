@@ -188,7 +188,7 @@ textarea{font:inherit;color:inherit;background:var(--bg);border:1.5px solid var(
 section.ps .req{margin-bottom:8px}
 .pchips{padding:4px 3px 6px}
 .pchips button[data-fase=zelf]{border:3px solid #2E8B57}.pchips button[data-fase=plan]{border:3px solid var(--or)}
-.pchips button[data-leeg][data-fase=zelf]:not([aria-current=true]){border:3px dashed #2E8B57}.pchips button[data-leeg][data-fase=plan]:not([aria-current=true]){border:3px dashed var(--or)}
+.pchips button[data-leeg][data-fase=zelf]:not([aria-current=true]){border:3px solid #2E8B57}.pchips button[data-leeg][data-fase=plan]:not([aria-current=true]){border:3px solid var(--or)}.pchips button[data-leeg][data-fase=vast]:not([aria-current=true]){border:1.5px solid var(--ink)}
 .fases{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mut);margin:2px 0 4px;align-items:center}.fases i{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:5px;vertical-align:-2px;border:3px solid}
 .fases .fz{border-color:#2E8B57}.fases .fp{border-color:var(--or)}.fases .fv{border:1.5px solid var(--ink)}
 #main.swl{animation:swl .22s ease-out}#main.swr{animation:swr .22s ease-out}@media(prefers-reduced-motion:reduce){#main.swl,#main.swr{animation:none}}
@@ -738,14 +738,28 @@ function covText(r){const R=list().find(p=>p.van<=r.iso&&r.iso<=p.tot);const P=R
   const sim={...P,people:withChanges(P,r.changes)};
   const a=cov(P,i),b=cov(sim,i),S=P.S,L=[['kD','Kern D',S.dD],['kL','Kern L',S.dL],['gD','Generalist D',S.gD],['gL','Generalist L',S.gL]].filter(([k])=>a[k]!==b[k]);
   return L.length?L.map(([k,t,n])=>`<span class="tag ${b[k]<n?'lo':b[k]>({kD:S.maxks,kL:S.maxks,gD:S.gD,gL:S.gL})[k]?'hi':'in'}">${t}: ${a[k]} → ${b[k]} (nodig ${n})</span>`).join(''):'<span class="tag in">Bezetting blijft gelijk</span>'}
+// Inschrijvingen die zonder conflict passen: de dienst raakt niet overbezet (op volgorde van inschrijven) en geen te korte rust.
+function insConflicts(list){const res={},sims={};
+  [...list].sort((a,b)=>a.at<b.at?-1:1).forEach(r=>{const R=list_find(r.iso);if(!R){res[r.id]='periode niet gevonden';return}
+    const P=sims[R.key]||(sims[R.key]=per(R.key)),i=P.days.indexOf(r.iso),me=P.people.find(p=>p.name===r.from)||{name:r.from,g:grpOf(r.from)};
+    const sl=slotOf(P,me,r.want);let why='';
+    if(sl&&!sl.startsWith('x:')){const sim={...P,people:withChanges(P,r.changes)},max={kD:P.S.maxks,kL:P.S.maxks,gD:P.S.gD,gL:P.S.gL}[sl],x=cov(sim,i)[sl];
+      if(x>max)why=`dienst wordt overbezet (${x} van ${max})`;
+      else{const t=dtype(P,r.want),nb=(k)=>{const j=i+k;if(j>=0&&j<P.days.length){const p=sim.people.find(q=>q.name===r.from);return p?p.cells[j]:''}const x2=dayCode(r.from,addD(r.iso,k));return x2?x2.c:''};
+        if(t==='D'&&dtype(P,nb(-1))==='L')why='late dienst de dag ervoor (korte rust)';if(t==='L'&&dtype(P,nb(1))==='D')why='dagdienst de dag erna (korte rust)'}
+      if(!why)sims[R.key]={...sim}}
+    else sims[R.key]={...P,people:withChanges(P,r.changes)};
+    res[r.id]=why});return res}
+const list_find=iso=>list().find(p=>p.van<=iso&&iso<=p.tot);
 function renderPlan(){const AW=REQ.filter(r=>r.status==='wacht').sort((a,b)=>a.iso<b.iso?-1:1),AB=AW.filter(r=>r.kind==='aanbod'),IN=AW.filter(r=>r.kind==='ins'),W=AW.filter(r=>!r.kind).sort((a,b)=>a.iso<b.iso?-1:1),OK=REQ.filter(r=>r.status==='ok'&&!r.verwerkt).sort((a,b)=>a.iso<b.iso?-1:1),O=REQ.filter(r=>r.status==='open'&&r.iso>=today()).sort((a,b)=>a.iso<b.iso?-1:1);
   const card=(r,btn)=>`<div class="req"><div class="t1"><span class="dot ${dotOf(r.status)}"></span>${fmtL(r.iso)} · ${r.kind==='aanbod'?'Aanmelding open dienst':r.kind==='ins'?'Inschrijving':r.type==='over'?'Overnemen':r.type==='ruil'?'Ruilen':'Wijziging'}</div><div class="t2">${r.kind==='aanbod'?esc(r.from)+' biedt zich aan':r.kind==='ins'?esc(r.from)+' schrijft zich in':`${esc(r.from)} vroeg ${esc(toName(r))}${r.by?`, ${esc(r.by)} gaf akkoord`:''}`}</div><div class="eff">${changesHtml(r)}<div style="margin-top:6px">${covText(r)}</div></div>${r.note?`<p class="info">“${esc(r.note)}”</p>`:''}${btn}</div>`;
   let h=`<div class="bar"><div><h2>Planner</h2><div class="meta">Verzoeken die jouw goedkeuring nodig hebben. Hier komen later meer functies bij.</div></div></div>`;
   const okb=r=>`<div class="tools"><button class="pri" data-pok="${esc(r.id)}">Goedkeuren</button><button data-paf="${esc(r.id)}">Afkeuren</button></div>`;
   h+=`<section class="ps"><h3>Aanmeldingen voor open diensten (${AB.length})</h3>${AB.length?AB.map(r=>card(r,okb(r))).join(''):'<p class="empty">Niemand heeft zich aangeboden.</p>'}</section>`;
-  h+=`<section class="ps"><h3>Inschrijvingen zelfroosteren (${IN.length})</h3>${IN.length>1?`<div class="tools" style="margin-bottom:8px"><button data-pall="ins">Alle ${IN.length} goedkeuren</button></div>`:''}${IN.length?IN.map(r=>card(r,okb(r))).join(''):'<p class="empty">Geen nieuwe inschrijvingen.</p>'}</section>`;
+  const CF=insConflicts(IN),nOk=IN.filter(r=>!CF[r.id]).length;
+  h+=`<section class="ps"><h3>Inschrijvingen zelfroosteren (${IN.length})</h3>${IN.length?`<div class="tools" style="margin-bottom:8px"><button class="pri" data-pall="ins" ${nOk?'':'disabled'}>Goedkeuren zonder conflict (${nOk})</button></div><p class="meta" style="margin:0 0 8px">Keurt alle inschrijvingen goed waarbij de dienst niet overbezet raakt en er geen te korte rust ontstaat. Bij dubbele inschrijvingen gaat wie zich het eerst inschreef voor. De rest blijft staan voor jouw keuze.</p>`:''}${IN.length?IN.map(r=>card(r,(CF[r.id]?`<p class="warnbox" style="margin:6px 0 0"><b>Conflict:</b> ${esc(CF[r.id])}</p>`:'')+okb(r))).join(''):'<p class="empty">Geen nieuwe inschrijvingen.</p>'}</section>`;
   h+=`<section class="ps"><h3>Ruilverzoeken ter goedkeuring (${W.length})</h3>${W.length?W.map(r=>card(r,`<div class="tools"><button class="pri" data-pok="${esc(r.id)}">Goedkeuren</button><button data-paf="${esc(r.id)}">Afkeuren</button></div>`)).join(''):'<p class="empty">Er ligt niets ter goedkeuring.</p>'}</section>`;
-  h+=`<section class="ps"><h3>Goedgekeurd, nog in Excel zetten (${OK.length})</h3><p class="meta" style="margin:0 0 8px">De app toont deze wijzigingen al in het rooster. Zet ze ook in het Excel-bestand: lees je dat daarna opnieuw in, dan verdwijnen ze hier vanzelf.</p>${OK.map(r=>card(r,`<div class="tools"><button data-pdone="${esc(r.id)}">Staat in Excel</button></div>`)).join('')}</section>`;
+  h+=`<section class="ps"><h3>Goedgekeurd, nog in Excel zetten (${OK.length})</h3><p class="meta" style="margin:0 0 8px">De app toont deze wijzigingen al in het rooster. Zet ze ook in het Excel-bestand: lees je dat daarna opnieuw in, dan verdwijnen ze hier vanzelf.</p>${OK.length>1?`<div class="tools" style="margin-bottom:8px"><button class="pri" data-pdoneall="1">Alle ${OK.length} afboeken</button></div><p class="meta" style="margin:0 0 8px">Afboeken betekent: staat in Excel. Lees daarna het bijgewerkte Excel-bestand in, anders toont de app weer de oude diensten.</p>`:''}${OK.map(r=>card(r,`<div class="tools"><button data-pdone="${esc(r.id)}">Staat in Excel</button></div>`)).join('')}</section>`;
   h+=`<section class="ps"><h3>Nog bij collega's (${O.length})</h3>${O.length?O.map(r=>`<div class="req"><div class="t1"><span class="dot open"></span>${fmtL(r.iso)}</div><div class="t2">${esc(r.from)} → ${esc(toName(r))} · ${reqLine(r)}</div></div>`).join(''):'<p class="empty">Geen open verzoeken.</p>'}</section>`;
   if(!Verzoeken.gedeeld)h+=`<p class="info" style="margin-top:16px">Proefversie: verzoeken staan nu alleen op dit apparaat. Zodra de gedeelde opslag er is, zie je hier de verzoeken van iedereen.</p>`;
   return h}
@@ -862,7 +876,8 @@ document.addEventListener('click',e=>{const t=e.target;
   const ins=t.closest('[data-ins]');if(ins){openIns(+ins.dataset.ins,'ins');return}
   const of=t.closest('[data-offer]');if(of){openIns(+of.dataset.offer,'aanbod');return}
   if(t.closest('#inssend')){sendIns();return}
-  const pall=t.closest('[data-pall]');if(pall){(async()=>{for(const r of REQ.filter(r=>r.status==='wacht'&&r.kind===pall.dataset.pall))await Verzoeken.wijzig(r.id,{status:'ok',planner:ui.me,decidedAt:new Date().toISOString()},'wacht');await loadReq();render();toast('Alles goedgekeurd.')})();return}
+  if(t.closest('[data-pdoneall]')){(async()=>{const L=REQ.filter(r=>r.status==='ok'&&!r.verwerkt);for(const r of L)await Verzoeken.wijzig(r.id,{verwerkt:true});await loadReq();render();toast(L.length+' wijzigingen afgeboekt.')})();return}
+  const pall=t.closest('[data-pall]');if(pall){(async()=>{const IN=REQ.filter(r=>r.status==='wacht'&&r.kind==='ins'),CF=insConflicts(IN),L=IN.filter(r=>!CF[r.id]);for(const r of L)await Verzoeken.wijzig(r.id,{status:'ok',planner:ui.me,decidedAt:new Date().toISOString()},'wacht');await loadReq();render();toast(`${L.length} inschrijving${L.length===1?'':'en'} goedgekeurd${IN.length>L.length?`, ${IN.length-L.length} met conflict blijven staan`:''}.`)})();return}
   const sh=t.closest('[data-shift]');if(sh){openShift(+sh.dataset.shift);return}
   const wt=t.closest('[data-want]');if(wt){ui.rq.want=wt.dataset.want;ui.rq.to='';renderReq();return}
   if(t.id==='export'){openExport();return}

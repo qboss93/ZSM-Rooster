@@ -1,5 +1,5 @@
 // Bewaart de app zelf (niet het rooster) zodat hij ook zonder internet opent.
-const CACHE='rooster-zsm-v18';
+const CACHE='rooster-zsm-v19';
 const FILES=['./','index.html','xlsx.full.min.js','manifest.webmanifest','icon-192.png','icon-512.png','apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE&&k!=='rooster-ics').map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
