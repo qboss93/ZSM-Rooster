@@ -188,6 +188,7 @@ textarea{font:inherit;color:inherit;background:var(--bg);border:1.5px solid var(
 section.ps .req{margin-bottom:8px}
 .pchips{padding:4px 3px 6px}
 .pchips button[data-fase=zelf]{border:3px solid #2E8B57}.pchips button[data-fase=plan]{border:3px solid var(--or)}
+.pchips button[data-leeg][data-fase=zelf]:not([aria-current=true]){border:3px dashed #2E8B57}.pchips button[data-leeg][data-fase=plan]:not([aria-current=true]){border:3px dashed var(--or)}
 .fases{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mut);margin:2px 0 4px;align-items:center}.fases i{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:5px;vertical-align:-2px;border:3px solid}
 .fases .fz{border-color:#2E8B57}.fases .fp{border-color:var(--or)}.fases .fv{border:1.5px solid var(--ink)}
 #main.swl{animation:swl .22s ease-out}#main.swr{animation:swr .22s ease-out}@media(prefers-reduced-motion:reduce){#main.swl,#main.swr{animation:none}}
