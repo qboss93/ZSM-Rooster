@@ -784,21 +784,22 @@ function renderReq(){const q=ui.rq,box=$('#rqbody');if(!q){$('#rqmodal').style.d
     <div class="pick" role="radiogroup" aria-label="Gewilde dienst">${opts.map(c=>`<button class="pk" role="radio" data-want="${esc(c)}" aria-checked="${same(q.want,c)&&!!q.want}" title="${esc(dsc(c))}">${chip(P,c)}</button>`).join('')}</div></div>`;
   let cs=[];
   if(q.want){cs=candsFor(P,me,i,q.want);
-    h+=`<div class="fld">Naar wie?<div class="seg"><button data-rqmode="een" aria-pressed="${q.mode==='een'}">Eén collega</button><button data-rqmode="alle" aria-pressed="${q.mode==='alle'}">Alle collega's</button></div></div>`;
+    h+=`<div class="fld">Naar wie?<div class="seg"><button data-rqmode="een" aria-pressed="${q.mode==='een'}">Eén collega</button><button data-rqmode="planner" aria-pressed="${q.mode==='planner'}">Planner</button></div></div>`;
     const tg=c=>c.why.map(w=>`<span class="tg${/rust|vrije|weekend|vervalt/.test(w)?' w':''}">${esc(w)}</span>`).join('');
     const cb=c=>`<button class="cand" data-rqto="${esc(c.q.name)}" aria-pressed="${q.to===c.q.name}"><b>${esc(c.q.name)}</b>${flow(P,[['Jij',myc,c.back||q.want],[firstName(c.q.name),c.qc,c.get]])}<span>${tg(c)}</span></button>`;
     if(q.mode==='een'){if(q.to&&!cs.some(c=>c.q.name===q.to))q.to='';
       if(!cs.length)h+=`<p class="empty">Er is op deze dag geen collega die dit kan. Kies een andere dienst of stuur het naar alle collega's.</p>`;
       else{const top=cs.slice(0,3),rest=cs.slice(3);h+=`<div class="fld">Advies: deze collega's kun je het beste vragen<div class="cands">${top.map(cb).join('')}</div></div>${rest.length?`<details class="more"${rest.some(c=>c.q.name===q.to)?' open':''}><summary>Andere collega's (${rest.length})</summary><div class="cands">${rest.map(cb).join('')}</div></details>`:''}`}}
-    else h+=flow(P,[['Jij',myc,q.want]])+`<p class="info">${myEffect(P,me,i,q.want)}. Het verzoek gaat naar alle collega's van de vaste kern en de generalisten (niet de schil). Alleen wie kan ruilen of overnemen, ziet het: nu ${cs.length} collega${cs.length===1?'':'\'s'}${cs.length?': '+cs.map(c=>esc(firstName(c.q.name))).join(', '):''}.</p>`;
+    else h+=flow(P,[['Jij',myc,q.want]])+`<p class="info">${myEffect(P,me,i,q.want)}. Het verzoek gaat naar de planner. Die kijkt naar de dienst en zoekt zo nodig zelf iemand om het op te vangen.</p>`;
     h+=`<label class="fld">Toelichting (mag leeg)<textarea id="rqnote" maxlength="300" placeholder="Bijvoorbeeld: tandarts om 9 uur">${esc(q.note)}</textarea></label>`}
-  const ok=!!q.want&&(q.mode==='alle'?cs.length>0:!!q.to);
+  const ok=!!q.want&&(q.mode==='planner'||!!q.to);
   h+=`<div class="tools"><button class="pri" id="rqsend" ${ok?'':'disabled'}>Verzoek versturen</button><button data-close="rqmodal">Annuleren</button></div>`;
   if(!Verzoeken.gedeeld)h+=`<p class="info">Proefversie: verzoeken worden nu alleen op dit apparaat bewaard. Collega's zien ze pas op hun eigen telefoon als de gedeelde opslag is aangesloten.</p>`;
   box.innerHTML=h}
 async function sendReq(){const q=ui.rq,P=per(q.pk),me=P.people.find(p=>p.name===ui.me),i=q.i;
   const c=q.mode==='een'&&candsFor(P,me,i,q.want).find(x=>x.q.name===q.to);
-  const r={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),at:new Date().toISOString(),from:ui.me,pk:q.pk,iso:P.days[i],type:c?c.type:'auto',fromCode:me.cells[i]||'',want:q.want,to:q.mode==='alle'?'*':q.to,note:(q.note||'').trim(),status:'open',declined:[],by:null,changes:null};
+  const pl=q.mode==='planner',iso=P.days[i];
+  const r={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),at:new Date().toISOString(),from:ui.me,pk:q.pk,iso,type:pl?'plan':c?c.type:'auto',fromCode:me.cells[i]||'',want:q.want,to:pl?'planner':q.to,note:(q.note||'').trim(),status:pl?'wacht':'open',declined:[],by:null,changes:pl?[{name:ui.me,iso,van:me.cells[i]||'',to:q.want}]:null};
   await Verzoeken.nieuw(r);await loadReq();ui.rq=null;$('#rqmodal').style.display='none';render();toast(`Verzoek verstuurd naar ${toName(r)}.`)}
 
 /* ---------- envelop: binnengekomen verzoeken ---------- */
@@ -875,7 +876,7 @@ function renderPlan(P,chips){const AW=REQ.filter(r=>r.status==='wacht').sort((a,
   if(!tabs.some(t=>t[0]===ui.ptab))ui.ptab=IN.length&&!(AB.length+W.length)?'zelf':'verz';
   const sub={zelf:'Inschrijvingen en voorstellen in de zelfroosterfase.',verz:'Ruilen, wijzigingen en aanmeldingen voor open diensten.',dienst:'Diensten van iedereen wijzigen, in elke periode. Ook ziek en beter melden.',mw:'Wie er in de vaste kern en bij de generalisten zit, met contracturen.',excel:'Roosters inlezen en een Excel maken voor het planloket.'}[ui.ptab];
   let h=`<div class="bar"><div><h2>Planner</h2><div class="meta">${sub}</div></div>${todayBtn()}</div><div class="subnav" role="tablist" aria-label="Planner">${tabs.map(([k,t,n])=>`<button role="tab" data-ptab="${k}" aria-selected="${ui.ptab===k}">${t}${n?`<span class="cnt">${n}</span>`:''}</button>`).join('')}</div>`;
-  const card=(r,btn)=>`<div class="req"><div class="t1"><span class="dot ${dotOf(r.status)}"></span>${fmtL(r.iso)} · ${r.kind==='aanbod'?'Aanmelding open dienst':r.kind==='ins'?'Inschrijving':r.type==='over'?'Overnemen':r.type==='ruil'?'Ruilen':'Wijziging'}</div><div class="t2">${r.kind==='aanbod'?esc(r.from)+' biedt zich aan':r.kind==='ins'?esc(r.from)+' schrijft zich in':`${esc(r.from)} vroeg ${esc(toName(r))}${r.by?`, ${esc(r.by)} gaf akkoord`:''}`}</div><div class="eff">${changesHtml(r)}<div style="margin-top:6px">${covText(r)}</div></div>${r.note?`<p class="info">“${esc(r.note)}”</p>`:''}${btn}</div>`;
+  const card=(r,btn)=>`<div class="req"><div class="t1"><span class="dot ${dotOf(r.status)}"></span>${fmtL(r.iso)} · ${r.kind==='aanbod'?'Aanmelding open dienst':r.kind==='ins'?'Inschrijving':r.type==='over'?'Overnemen':r.type==='ruil'?'Ruilen':r.type==='plan'?'Verzoek aan de planner':'Wijziging'}</div><div class="t2">${r.kind==='aanbod'?esc(r.from)+' biedt zich aan':r.kind==='ins'?esc(r.from)+' schrijft zich in':`${esc(r.from)} vroeg ${esc(toName(r))}${r.by?`, ${esc(r.by)} gaf akkoord`:''}`}</div><div class="eff">${changesHtml(r)}<div style="margin-top:6px">${covText(r)}</div></div>${r.note?`<p class="info">“${esc(r.note)}”</p>`:''}${btn}</div>`;
   const okb=r=>`<div class="tools"><button class="pri" data-pok="${esc(r.id)}">Goedkeuren</button><button data-paf="${esc(r.id)}">Afkeuren</button></div>`;
   if(ui.ptab==='zelf'){
     const zp=list().filter(p=>phase(p)==='zelf');
