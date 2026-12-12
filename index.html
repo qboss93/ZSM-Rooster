@@ -229,7 +229,9 @@ button.sm{min-height:36px;padding:4px 14px;font-size:14px}
 .nmb{border:0;border-radius:8px;padding:2px 4px;margin:0 -4px;min-height:40px;background:none;display:flex;gap:10px;align-items:center;width:calc(100% + 8px);text-align:left;font-weight:400;color:inherit}
 .nmb:hover{background:var(--soft)}.nmb .chev{margin-left:auto;color:var(--mut);font-size:20px}
 .chk{display:flex!important;gap:10px;align-items:center;border:0!important;font-weight:600}
-.zkf{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.zkf{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:10px;align-items:end}.zkf .fld{min-width:0}
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;box-sizing:border-box;text-align:left}input[type=date]::-webkit-date-and-time-value{text-align:left}
+@media(max-width:420px){.zkf{grid-template-columns:1fr}}
 .tg.g{background:light-dark(#E8F5EC,#17291d);color:light-dark(#1d6b3f,#8fd6a8)}
 .fsec{border-top:1.5px solid var(--line);padding-top:10px}.fsec h3{font-size:17px}
 .cand.fc{border:1.5px solid var(--line)}.cand.fc .tools{margin-top:4px}
