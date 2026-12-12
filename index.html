@@ -395,9 +395,10 @@ function cov(P,i){let kD=0,kL=0,gD=0,gL=0;
     if(p.g==='Kern'){if(cat==='Generalist D')gD++;if(cat==='Generalist L')gL++}
     if(p.g==='Generalist'){if(cat==='Dagdienst')gD++;if(cat==='Late dienst')gL++}}
   return{kD,kL,gD,gL}}
+const shH=(P,p)=>+p.uur>0?+p.uur:(p.g==='Kern'?P.S.hk:P.S.hg);
 function hours(P,p){let s=0,vk=0,zk=0;p.cells.forEach(c=>{const cat=catOf(P,c);if(WORK.includes(cat))s++;else if(cat==='Verlof')vk++;else if(cat==='Ziek')zk++});
   // Ziek (ZK) staat alleen op dagen met een dienst en telt als de uren van die dienst.
-  const h=p.g==='Kern'?P.S.hk:P.S.hg,uren=(s+zk)*h+vk*P.S.hvk+(p.corr||0);return{s,vk,zk,uren,con:p.con,saldo:p.con==null?null:uren-p.con}}
+  const h=shH(P,p),uren=(s+zk)*h+vk*P.S.hvk+(p.corr||0);return{s,vk,zk,uren,con:p.con,saldo:p.con==null?null:uren-p.con}}
 const cls=(x,lo,hi,we)=>x<lo?'s-lo'+(we?' we':''):x>hi?'s-max':x===lo?'s-ok':'s-hi';
 function problems(P){
   const S=P.S,days=[],tot={kD:0,kL:0,gD:0,gL:0,over:0};
@@ -474,8 +475,8 @@ function per(k){const raw=list().find(p=>p.key===k);if(!raw)return null;
 const staffOf=()=>(D&&D.staff)||{};
 function conAt(s,key){let v,b='';for(const k in s.con||{})if(k<=key&&k>=b){b=k;v=s.con[k]}return v}
 function staffApply(P){const so=staffOf();if(!Object.keys(so).length)return P.people;
-  const out=P.people.filter(p=>{const s=so[p.name];return!(s&&s.tm&&P.key>s.tm)&&!(s&&s.van&&P.key<s.van)}).map(p=>{const s=so[p.name];if(!s||p.g==='Schil')return p;const c=conAt(s,P.key);return{...p,g:s.g||p.g,team:s.team!=null?s.team:p.team,con:c!==undefined?c:p.con}});
-  for(const[n,s]of Object.entries(so))if(s.add&&(!s.van||s.van<=P.key)&&!(s.tm&&P.key>s.tm)&&!out.some(p=>p.name===n)){const c=conAt(s,P.key);out.push({name:n,g:s.g,team:s.team||'',adv:true,con:c===undefined?null:c,corr:0,cells:P.days.map(()=>''),marks:[]})}
+  const out=P.people.filter(p=>{const s=so[p.name];return!(s&&s.tm&&P.key>s.tm)&&!(s&&s.van&&P.key<s.van)}).map(p=>{const s=so[p.name];if(!s||p.g==='Schil')return p;const c=conAt(s,P.key);return{...p,g:s.g||p.g,team:s.team!=null?s.team:p.team,con:c!==undefined?c:p.con,...(+s.uur>0?{uur:+s.uur}:{})}});
+  for(const[n,s]of Object.entries(so))if(s.add&&(!s.van||s.van<=P.key)&&!(s.tm&&P.key>s.tm)&&!out.some(p=>p.name===n)){const c=conAt(s,P.key);out.push({name:n,g:s.g,team:s.team||'',adv:true,con:c===undefined?null:c,...(+s.uur>0?{uur:+s.uur}:{}),corr:0,cells:P.days.map(()=>''),marks:[]})}
   return out}
 const curKey=()=>{const ps=list();if(!ps.length)return null;const t=today();
   const now=ps.find(p=>p.van<=t&&t<=p.tot);if(now)return now.key;const up=ps.filter(p=>p.van>t);return(up[0]||ps[ps.length-1]).key};
@@ -925,9 +926,9 @@ function renderDiensten(P,chips,zk){
 function renderStaff(P,chips){
   const yr=list().filter(q=>q.y===P.y&&q.n<=P.n).map(q=>per(q.key)).filter(q=>!q.empty);
   const row=p=>{const hh=hours(P,p);let ys=0,yn=0;yr.forEach(q=>{const x=q.people.find(o=>o.name===p.name);if(x){const s=hours(q,x).saldo;if(s!=null){ys+=s;yn++}}});const s=staffOf()[p.name];
-    return`<li><div><b>${esc(p.name)}</b><div class="meta">${p.con!=null?p.con+' uur per periode':'geen contracturen'}${s&&s.tm?` · t/m P${+s.tm.slice(5)}`:''}${p.adv===false?' · telt niet mee in advies':''}</div><div class="sst">P${P.n}: <b>${hh.uren}</b> uur${hh.saldo!=null?` (<span class="${Math.abs(hh.saldo)>P.S.marge?(hh.saldo<0?'sal-lo':'sal-hi'):'sal-ok'}">${fmtS(hh.saldo)}</span>)`:''}${yn?` · jaar t/m P${P.n}: <b class="${Math.abs(ys)>P.S.marge*2?(ys<0?'sal-lo':'sal-hi'):'sal-ok'}">${fmtS(ys)}</b>`:''}</div></div><button class="sm" data-staff="${esc(p.name)}">Wijzigen</button></li>`};
+    return`<li><div><b>${esc(p.name)}</b><div class="meta">${p.con!=null?p.con+' uur per periode':'geen contracturen'}${+p.uur>0?` · ${String(p.uur).replace('.',',')} uur per dienst`:''}${s&&s.tm?` · t/m P${+s.tm.slice(5)}`:''}${p.adv===false?' · telt niet mee in advies':''}</div><div class="sst">P${P.n}: <b>${hh.uren}</b> uur${hh.saldo!=null?` (<span class="${Math.abs(hh.saldo)>P.S.marge?(hh.saldo<0?'sal-lo':'sal-hi'):'sal-ok'}">${fmtS(hh.saldo)}</span>)`:''}${yn?` · jaar t/m P${P.n}: <b class="${Math.abs(ys)>P.S.marge*2?(ys<0?'sal-lo':'sal-hi'):'sal-ok'}">${fmtS(ys)}</b>`:''}</div></div><button class="sm" data-staff="${esc(p.name)}">Wijzigen</button></li>`};
   const grp=(g,t)=>{const ps=P.people.filter(p=>p.g===g);return`<section class="ps"><h3>${t} (${ps.length})</h3>${ps.length?`<ul class="plist slist">${ps.map(row).join('')}</ul>`:'<p class="empty">Niemand.</p>'}</section>`};
-  return chips+`<div class="tools" style="margin-top:10px"><button class="pri" data-staff="">Medewerker toevoegen</button></div>`+grp('Kern','Vaste kern')+grp('Generalist','Generalist')+`<p class="meta">Uren: kern ${P.S.hk} en generalist ${P.S.hg} per dienst; ziek telt als de uren van de dienst. Het jaarsaldo telt het verschil met contract op over de periodes van ${P.y} tot en met deze.</p>`}
+  return chips+`<div class="tools" style="margin-top:10px"><button class="pri" data-staff="">Medewerker toevoegen</button></div>`+grp('Kern','Vaste kern')+grp('Generalist','Generalist')+`<p class="meta">Uren: kern ${P.S.hk} en generalist ${P.S.hg} per dienst, tenzij bij de medewerker anders ingesteld; ziek telt als de uren van de dienst. Het jaarsaldo telt het verschil met contract op over de periodes van ${P.y} tot en met deze.</p>`}
 
 /* ---------- pop-ups voor de planner ---------- */
 const SLOTS=[['kD','Kern dagdienst'],['kL','Kern late dienst'],['gD','Generalist dagdienst'],['gL','Generalist late dienst']];
@@ -1018,21 +1019,22 @@ async function sendBeter(){const q=ui.rq,z=D.ziek.find(x=>x.id===q.id);if(!z)ret
   ui.rq=null;$('#rqmodal').style.display='none';render();toast(`${firstName(z.name)} is beter gemeld.`)}
 // Medewerker toevoegen of wijzigen.
 function openStaff(name){const P=per(ui.pk),p=name&&P.people.find(x=>x.name===name),s=staffOf()[name]||{};
-  ui.rq={kind:'staff',name,g:(p&&p.g)||s.g||'Kern',con:p&&p.con!=null?p.con:'',tm:s.tm||''};$('#rqmodal').style.display='flex';renderReq()}
+  ui.rq={kind:'staff',name,g:(p&&p.g)||s.g||'Kern',con:p&&p.con!=null?p.con:'',tm:s.tm||'',uur:+s.uur>0?+s.uur:''};$('#rqmodal').style.display='flex';renderReq()}
 function renderStaffPop(){const q=ui.rq,box=$('#rqbody'),P=per(ui.pk),ps=list(),nw=!q.name;
   const popt=(sel,none)=>(none?`<option value="">${none}</option>`:'')+ps.map(p=>`<option value="${p.key}" ${p.key===sel?'selected':''}>P${p.n} ${p.y} (${fmtD(p.van)} – ${fmtD(p.tot)})</option>`).join('');
   box.innerHTML=`<div class="mhead"><h2 style="font-size:24px">${nw?'Medewerker toevoegen':esc(q.name)}</h2><button class="mx" data-close="rqmodal" aria-label="Sluiten">×</button></div>
    ${nw?'<label class="fld">Naam<input type="text" id="stname" autocomplete="off" maxlength="60"></label>':''}
    <label class="fld">Groep<select id="stg"><option value="Kern" ${q.g==='Kern'?'selected':''}>Vaste kern (${P.S.hk} uur per dienst)</option><option value="Generalist" ${q.g==='Generalist'?'selected':''}>Generalist (${P.S.hg} uur per dienst)</option></select></label>
    <label class="fld">Contracturen per periode<input type="number" id="stcon" min="0" max="400" inputmode="numeric" value="${q.con}"></label>
+   <label class="fld">Uren per dienst<input type="number" id="stuur" min="1" max="12" step="0.5" inputmode="decimal" value="${q.uur}" placeholder="standaard (kern ${P.S.hk}, generalist ${P.S.hg})"></label>
    <label class="fld">${nw?'In dienst vanaf':'Geldt vanaf'}<select id="stfrom">${popt(ui.pk)}</select></label>
    <label class="fld">Laatste periode in dienst<select id="sttm">${popt(q.tm,'Geen einde')}</select></label>
    <div class="tools"><button class="pri" id="stsave">Opslaan</button><button data-close="rqmodal">Annuleren</button></div>
-   <p class="info">Een periode van 4 weken; P1 en P13 tellen met hetzelfde aantal uren. Na de laatste periode staat de medewerker niet meer in het rooster.</p>`}
+   <p class="info">Uren per dienst leeg laten = standaard voor de groep. Een periode van 4 weken; P1 en P13 tellen met hetzelfde aantal uren. Na de laatste periode staat de medewerker niet meer in het rooster.</p>`}
 function saveStaff(){const q=ui.rq,nm=q.name||($('#stname').value||'').trim().replace(/\s+/g,' ');if(!nm){toast('Vul een naam in.');return}
   if(!q.name&&allPeople().some(a=>a.name.toLowerCase()===nm.toLowerCase())){toast('Die naam staat al in het rooster.');return}
   D=D||{periods:{}};D.staff=D.staff||{};const s=D.staff[nm]||{con:{}},from=$('#stfrom').value,cv=$('#stcon').value;
-  s.g=$('#stg').value;s.tm=$('#sttm').value||'';if(cv!=='')s.con={...(s.con||{}),[from]:+cv};if(!q.name){s.add=true;s.van=from}
+  s.g=$('#stg').value;s.tm=$('#sttm').value||'';if(cv!=='')s.con={...(s.con||{}),[from]:+cv};{const u=$('#stuur').value.replace(',','.');if(+u>0)s.uur=+u;else delete s.uur}if(!q.name){s.add=true;s.van=from}
   D.staff[nm]=s;D.log=D.log||[];bewaren();ui.rq=null;$('#rqmodal').style.display='none';render();toast(q.name?'Opgeslagen.':`${nm} is toegevoegd.`)}
 async function undoLog(k){const l=D&&D.log&&D.log[k];if(!l)return;const x=cellAt(l.name,l.iso);if(!x||!x.p||!same(x.c,l.to)){toast('Dit is daarna nog een keer gewijzigd; pas het zelf aan.');return}
   const old=zetDienst(l.name,l.iso,l.van,'Teruggezet');bewaren();await meldWijziging(l.name,[{name:l.name,iso:l.iso,van:old,to:l.van}],'Teruggezet door de planner');await loadReq();render();toast('Teruggezet.')}
@@ -1092,7 +1094,7 @@ async function buildXlsx(P,withLog){
     if(kind==='Schil'||!p)return;
     const rg=`${FD}${r}:${LD}${r}`,ci=(cs)=>cs.map(c=>`COUNTIF(${rg},"${c}")`).join('+'),k=kind==='Kern',hh=hours(P,p);
     const dC=k?['D','GIS-D']:['D'],lC=k?['L','GIS-L']:['L'],oC=['NV','EXT','FLEX','OPL','IBT','ZK'];
-    const nD=cnt(p.cells,dC),nL=cnt(p.cells,lC),nO=cnt(p.cells,oC),tot=nD+nL+nO,h=k?S.hk:S.hg,extra=(p.corr||0)+hh.vk*S.hvk;
+    const nD=cnt(p.cells,dC),nL=cnt(p.cells,lC),nO=cnt(p.cells,oC),tot=nD+nL+nO,h=shH(P,p),extra=(p.corr||0)+hh.vk*S.hvk;
     const cs=[[ci(dC),nD],[ci(lC),nL],[ci(oC),nO],null,[`SUM(${L(CS)}${r}+${L(CS+1)}${r}+${L(CS+2)}${r})`,tot],[`SUM((${L(CS+4)}${r}*${h})+${L(CS+3)}${r})`,tot*h+extra],null,[`SUM(${L(CS+5)}${r}-${L(CS+6)}${r})`,p.con==null?tot*h+extra:tot*h+extra-p.con]];
     cs.forEach((f,j)=>{const x=ws.getCell(r,CS+j);if(f)x.value={formula:f[0],result:f[1]};x.alignment={horizontal:'center'};x.border=box;x.font=F({bold:j===4||j===7})});
     if(extra)ws.getCell(r,CS+3).value=extra;if(p.con!=null)ws.getCell(r,CS+6).value=p.con};
