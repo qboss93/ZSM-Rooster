@@ -735,7 +735,7 @@ function renderIns(){const q=ui.rq,box=$('#rqbody'),P=per(q.pk);if(!P)return;
   const i=q.i,iso=P.days[i],cur=me.cells[i]||'',dsc=c=>(P.codes.find(o=>o.c.toUpperCase()===String(c).toUpperCase())||{}).b||'',aan=q.kind==='aanbod';
   let h=`<div><h2 style="font-size:24px">${fmtL(iso)}</h2><div class="drow"><span class="dl">Jouw dienst:</span>${vchip(P,cur)}<span class="meta">${esc(dsc(cur))}</span></div>`;
   const ex=REQ.find(r=>r.kind===q.kind&&r.from===ui.me&&r.iso===iso&&ACTIEF.includes(r.status));
-  const opts=aan?needOf(P,ui.me,i):P.codes.map(o=>o.c).filter(c=>(q.only!=='extra'||catOf(P,c)==='Telt als dienst')&&!same(c,cur)&&(isPlanner()||c.toUpperCase()!=='IBT')&&!(me.g!=='Kern'&&['Generalist D','Generalist L'].includes(catOf(P,c))));
+  const opts=aan?needOf(P,ui.me,i):P.codes.map(o=>o.c).filter(c=>(q.only!=='extra'||catOf(P,c)==='Telt als dienst')&&!same(c,cur)&&(isPlanner()||c.toUpperCase()!=='IBT')&&c.toUpperCase()!=='ZK'&&!(me.g!=='Kern'&&['Generalist D','Generalist L'].includes(catOf(P,c))));
   h+=`<div class="drow"><span class="dl">${aan?'Open dienst:':'Gewenste dienst:'}</span>${q.want?`${chip(P,q.want)}<span class="meta">${esc(dsc(q.want))}</span>`:`<span class="meta">${aan&&opts.length>1?'kies op welke dienst':'kies hieronder'}</span>`}</div>
     ${opts.length>1||!aan?`<div class="pick" role="radiogroup" aria-label="Dienst">${opts.map(c=>`<button class="pk" role="radio" data-want="${esc(c)}" aria-checked="${same(q.want,c)&&!!q.want}" title="${esc(dsc(c))}">${chip(P,c)}</button>`).join('')}</div>`:''}</div>`;
   if(ex)h+=`<div class="req"><div class="t1"><span class="dot wacht"></span>Je ${aan?'bood je aan':'schreef je in'} voor ${esc(ex.want)}</div><div class="t2">Dit ligt bij de planner. Kies je hieronder iets anders, dan vervangt dat je ${aan?'aanmelding':'inschrijving'}.</div><div class="tools"><button data-cancel="${esc(ex.id)}">${aan?'Aanmelding':'Inschrijving'} intrekken</button></div></div>`;
@@ -779,7 +779,7 @@ function renderReq(){const q=ui.rq,box=$('#rqbody');if(!q){$('#rqmodal').style.d
   if(ex){h+=`</div><div class="req"><div class="t1"><span class="dot ${dotOf(ex.status)}"></span>${ST[ex.status]}</div><div class="t2">${ex.from===ui.me?`Jouw verzoek aan ${esc(toName(ex))}`:`Je hebt het verzoek van ${esc(ex.from)} geaccepteerd.`}</div>${ex.changes?changesHtml(ex):flow(P,[['Jij',ex.fromCode,ex.want==='*'?'':ex.want]])}${ex.note?`<p class="info">“${esc(ex.note)}”</p>`:''}</div>
     <div class="tools">${ex.from===ui.me?`<button data-cancel="${esc(ex.id)}">Verzoek intrekken</button>`:''}<button data-close="rqmodal">Sluiten</button></div>`;box.innerHTML=h;return}
   // Alle codes die het rooster kent, behalve de huidige. GIS-D/GIS-L alleen voor de vaste kern.
-  const opts=P.codes.map(o=>o.c).filter(c=>!same(c,myc)&&(isPlanner()||c.toUpperCase()!=='IBT')&&!(me.g!=='Kern'&&['Generalist D','Generalist L'].includes(catOf(P,c))));
+  const opts=P.codes.map(o=>o.c).filter(c=>!same(c,myc)&&(isPlanner()||c.toUpperCase()!=='IBT')&&c.toUpperCase()!=='ZK'&&!(me.g!=='Kern'&&['Generalist D','Generalist L'].includes(catOf(P,c))));
   h+=`<div class="drow"><span class="dl">Gewilde dienst:</span>${q.want?`${vchip(P,q.want)}<span class="meta">${esc(dsc(q.want))}</span>`:'<span class="meta">kies hieronder</span>'}</div>
     <div class="pick" role="radiogroup" aria-label="Gewilde dienst">${opts.map(c=>`<button class="pk" role="radio" data-want="${esc(c)}" aria-checked="${same(q.want,c)&&!!q.want}" title="${esc(dsc(c))}">${chip(P,c)}</button>`).join('')}</div></div>`;
   let cs=[];
