@@ -245,7 +245,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width
 </head>
 <body>
 <header class="top">
-  <div><h1>Rooster ZSM Breda</h1><div class="meta" id="meta">App wordt geladen…</div></div>
+  <div><h1>Teamrooster</h1><div class="meta" id="meta">App wordt geladen…</div></div>
   <div class="tools" id="brand"></div><input type="file" id="file" accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel.sheet.macroEnabled.12" multiple hidden>
   <div class="hbtns">
   <button id="pmode" class="rnd" hidden aria-pressed="true" aria-label="Plannerrol aan of uit"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4.2L15.6 5.2a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L8.2 19 4 20z"/><path d="M13.8 7l3.2 3.2"/></svg></button>
@@ -523,7 +523,7 @@ function render0(){
   const cp=problems(per(curKey())),nw=REQ.filter(r=>r.status==='wacht').length;
   nav.innerHTML=[['cal','Kalender'],['prob','Problemen'],['who','Mijn rooster'],...(isPlanner()?[['plan','Planner']]:[])].map(([k,t])=>`<button data-tab="${k}" aria-current="${ui.tab===k}">${t}${k==='prob'&&cp.open?`<span class="cnt">${cp.open}</span>`:''}${k==='plan'&&nw?`<span class="cnt" style="background:var(--or)">${nw}</span>`:''}</button>`).join('');
   const L=loaded(),srcs=[...new Set(L.map(p=>p.src))],multiY=new Set(list().map(p=>p.y)).size>1;
-  $('#meta').textContent=L.length?(isPlanner()?`${L.length} periode${L.length>1?'s':''} in de app`:'Teamrooster'):'Nog geen rooster op dit apparaat';
+  $('#meta').textContent='ZSM Breda';
   const emp=p=>{const x=per(p.key);return x&&x.empty};
   const chips=`<div class="pchips">${list().map(p=>`<button data-pk="${p.key}" aria-current="${p.key===P.key}" class="${p.key===curKey()?'now':''}" title="${fmtD(p.van)} – ${fmtD(p.tot)} · ${faseTxt(p)}${emp(p)?' · nog leeg':''}"${emp(p)?' data-leeg="1"':''} data-fase="${phase(p)}">P${p.n}${multiY?' ’'+String(p.y).slice(2):''}</button>`).join('')}</div><div class="fases"><span><i class="fz"></i>zelfroosteren</span><span><i class="fp"></i>planfase</span><span><i class="fv"></i>vastgesteld</span></div>`;
   let h=L.length?'':`<div class="drop" id="drop"><h2>Nog geen rooster op dit apparaat</h2><p>De planner zet de diensten die al gevuld zijn eenmalig in de app met het werkboek <b>Zelfroosteren ZSM 2027.xlsx</b> of periodebestanden zoals <b>Periode 2-2027 (1-2 tm 28-2).xlsx</b>. Daarna werkt de app zelfstandig. Zolang er geen gedeelde opslag is, staat het rooster alleen op dit apparaat.</p><button class="pri" id="load2">Bestanden kiezen</button></div>`;
