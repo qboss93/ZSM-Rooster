@@ -964,7 +964,7 @@ function logItems(){const L=[],fn=firstName,tm=x=>x?`${fmtD(x.slice(0,10))} ${ne
   return L.filter(e=>e.at).sort((a,b)=>a.at<b.at?1:-1).map(e=>({...e,tm:tm(e.at)}))}
 function renderLogboek(){const all=logItems(),n=ui.logN||60,q=(ui.logQ||'').trim().toLowerCase();
   const L=q?all.filter(e=>e.t.toLowerCase().includes(q)):all;
-  let h=`<section class="ps"><label class="fld" style="margin-bottom:8px">Zoeken<input type="text" id="logq" value="${esc(ui.logQ||'')}" placeholder="Naam, dienst of datum" autocomplete="off"></label>`;
+  let h=`<section class="ps"><div class="tools" style="margin:0 0 8px"><button class="sm" id="logpdf" ${L.length?'':'disabled'}>${q?`Exporteer ${L.length} regel${L.length===1?'':'s'} naar pdf`:'Exporteer naar pdf'}</button></div><label class="fld" style="margin-bottom:8px">Zoeken<input type="text" id="logq" value="${esc(ui.logQ||'')}" placeholder="Naam, dienst of datum" autocomplete="off"></label>`;
   if(!L.length)return h+'<p class="empty">Nog niets in het logboek.</p></section>';
   h+=`<div class="logl">${L.slice(0,n).map(e=>`<div class="lg${ui.logOpen===e.id?' open':''}"><button class="lgh" data-logx="${esc(e.id)}" aria-expanded="${ui.logOpen===e.id}"><span class="dot ${dotOf(e.c)}"></span><span class="lgt">${e.t}</span><span class="lgtm">${e.tm}</span></button>${ui.logOpen===e.id?`<div class="lgd">${e.x}</div>`:''}</div>`).join('')}</div>`;
   if(L.length>n)h+=`<div class="tools" style="margin-top:8px"><button class="sm" data-logmore>Meer tonen (${L.length-n})</button></div>`;
@@ -1160,10 +1160,28 @@ async function undoLog(k){const l=D&&D.log&&D.log[k];if(!l)return;const x=cellAt
 async function plannerSet(id,status){const pn=((ui.pn||{})[id]||'').trim();await Verzoeken.wijzig(id,{status,planner:ui.me,decidedAt:new Date().toISOString(),...(pn?{pnote:pn}:{})},'wacht');if(ui.pn)delete ui.pn[id];await loadReq();if(status==='ok')await verwerkGoedgekeurd();render();toast(status==='ok'?'Goedgekeurd en in het rooster gezet.':'Afgekeurd.')}
 /* ---------- exporteren naar Excel ---------- */
 // ExcelJS (kleuren en randen) wordt pas geladen als iemand exporteert.
-const EXJS='exceljs.min.js',XLJS='xlsx.full.min.js';
+const EXJS='exceljs.min.js',XLJS='xlsx.full.min.js',PDFJS='jspdf.umd.min.js';
 // Bibliotheken pas laden als ze nodig zijn, zodat een trage of geblokkeerde download de app nooit tegenhoudt.
 function loadJs(src,test){return test()?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement('script');sc.src=src;sc.onload=()=>test()?ok():no(new Error('laden mislukt'));sc.onerror=()=>no(new Error('laden mislukt'));document.head.appendChild(sc)})}
 function loadExcelJS(){return loadJs(EXJS,()=>!!window.ExcelJS).catch(()=>{throw new Error('De Excel-schrijver kon niet laden. Controleer je internet en probeer het opnieuw.')})}
+function loadPDF(){return loadJs(PDFJS,()=>!!(window.jspdf&&window.jspdf.jsPDF)).catch(()=>{throw new Error('De pdf-maker kon niet laden. Controleer je internet en probeer het opnieuw.')})}
+// Logboek als pdf: alle regels die nu zichtbaar zijn (met zoekfilter), nieuwste eerst.
+async function exportLogPdf(){const q=(ui.logQ||'').trim().toLowerCase(),all=logItems(),L=q?all.filter(e=>e.t.toLowerCase().includes(q)):all;if(!L.length){toast('Er staat niets in het logboek.');return}
+  try{toast('Pdf wordt gemaakt…');await loadPDF();
+    const plain=s=>{const d=document.createElement('div');d.innerHTML=s;return d.textContent.replace(/→/g,'->').replace(/[‘’]/g,"'").replace(/[^\x20-\x7E\xA0-\xFF“”–—•€]/g,'')};
+    const doc=new window.jspdf.jsPDF({unit:'mm',format:'a4'}),W=210,M=15,TW=W-2*M-34,COL={ok:[46,139,87],nee:[214,40,40],wacht:[240,140,0],open:[27,63,122],mut:[61,143,219]};
+    const nu=new Date(),stamp=nu.toLocaleDateString('nl-NL',{day:'numeric',month:'long',year:'numeric'})+' '+nu.toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'});
+    let y=M,pg=1;const foot=()=>{doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(120);doc.text('Teamrooster ZSM Breda · logboek · '+stamp,M,290);doc.text('pagina '+pg,W-M,290,{align:'right'})};
+    doc.setFont('helvetica','bold');doc.setFontSize(18);doc.setTextColor(27,63,122);doc.text('Logboek',M,y+6);y+=10;
+    doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(90);doc.text(`Gemaakt op ${stamp} door ${plain(ui.me||'planner')} · ${L.length} regel${L.length===1?'':'s'}${q?` · zoekterm "${plain(ui.logQ.trim())}"`:''}`,M,y+4);y+=10;
+    doc.setDrawColor(200);doc.line(M,y,W-M,y);y+=5;
+    L.forEach(e=>{doc.setFontSize(10);const lines=doc.splitTextToSize(plain(e.t),TW),hh=lines.length*4.6+2.4;
+      if(y+hh>282){foot();doc.addPage();pg++;y=M}
+      const c=COL[e.c]||COL.open;doc.setFillColor(c[0],c[1],c[2]);doc.circle(M+1.5,y+1.6,1.3,'F');
+      doc.setTextColor(90);doc.setFontSize(9);doc.text(plain(e.tm),M+5,y+2.6);
+      doc.setFontSize(10);doc.setTextColor(20);doc.text(lines,M+34,y+2.6);y+=hh;doc.setDrawColor(230);doc.line(M+34,y-1.2,W-M,y-1.2)});
+    foot();const fn=`Logboek rooster ${nu.toISOString().slice(0,10)}.pdf`;
+    if(await saveBin(fn,doc.output('arraybuffer'),'application/pdf'))toast(fn+' is gemaakt.')}catch(e){toast(e.message||'De pdf maken lukte niet.')}}
 function loadXLSX(){return loadJs(XLJS,()=>typeof XLSX!=='undefined')}
 function openExport(){const L=list().filter(p=>!per(p.key).empty);if(!L.length){toast('Er is geen gevulde periode om te exporteren.');return}
   const def=L.find(p=>p.key===ui.pk)||L.find(p=>p.key===curKey())||L[0],ex=(D&&D.exp)||{};
@@ -1323,6 +1341,7 @@ document.addEventListener('click',e=>{const t=e.target;
   const ve=t.closest('[data-vaked]');if(ve){const[a,b,c,d]=ve.dataset.vaked.split('|');openVak({name:a,van:b,tot:c,c:d});return}
   if(t.closest('#vkdelok')){const q=ui.rq;ui.rq=null;$('#rqmodal').style.display='none';delVak(q.name,q.van,q.tot);return}
   if(t.closest('#vksave')){saveVak();return}
+  if(t.closest('#logpdf')){exportLogPdf();return}
   const lx=t.closest('[data-logx]');if(lx){ui.logOpen=ui.logOpen===lx.dataset.logx?null:lx.dataset.logx;render();return}
   if(t.closest('[data-logmore]')){ui.logN=(ui.logN||60)+100;render();return}
   const vko=t.closest('[data-vko]');if(vko){ui.vko=ui.vko||{};const n=vko.dataset.vko;if(ui.vko[n])delete ui.vko[n];else ui.vko[n]=1;saveUI();render();return}
