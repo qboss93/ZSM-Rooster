@@ -724,7 +724,7 @@ const dtype=(P,c)=>{const cat=catOf(P,c);return cat==='Dagdienst'||cat==='Genera
 function dayCode(name,iso){const R=list().find(p=>p.van<=iso&&iso<=p.tot);if(!R)return null;const P=per(R.key);if(P.empty)return null;const p=P.people.find(x=>x.name===name);return p?{P,p,c:p.cells[P.days.indexOf(iso)]||''}:null}
 // ---------- ATW-controle (Arbeidstijdenwet, standaardnormen) ----------
 // Dagelijkse rust 11 uur (1x per 7x24 uur mag 8), wekelijkse rust 36 uur per week ma-zo (of 72 uur per 2 weken, delen van minstens 32),
-// maximaal 60 uur per week, gemiddeld 55 per week over 4 weken (220) en 48 per week over 16 weken (768).
+// maximaal 60 uur per week; voor de politie (Landelijke Arbeidstijdenregeling Politie 2017) gemiddeld 48 per week over 4 weken (192).
 let _atw=new Map();
 const hm=s=>+s.slice(0,2)+(+s.slice(2))/60;
 function atwShifts(name,over){const L=list(),out=[];if(!L.length)return{sh:out,t0:null,t1:null};const base=iso2d(L[0].van).getTime();
@@ -748,8 +748,8 @@ function atwIssues(name,over){const key=name+'|'+JSON.stringify(over||{});if(_at
   // 3. maximaal 60 uur per week (ma t/m zo)
   const wk={};sh.forEach(q=>{const d=iso2d(q.iso),m=addD(q.iso,-((d.getUTCDay()+6)%7));(wk[m]=wk[m]||{u:0,last:q.iso}).u+=q.h;wk[m].last=q.iso});
   Object.entries(wk).forEach(([m,o])=>{if(o.u>60)I.push({iso:o.last,sev:'rood',k:'week',t:`${fh(o.u)} uur in de week van ${fmtL(m)} (maximaal 60)`})});
-  // 4. gemiddeld 55 uur per week over 4 weken, 48 over 16 weken (lopend)
-  [[28,220,'4 weken','55'],[112,768,'16 weken','48']].forEach(([n,max,lab,gem])=>{let lastHit=null;
+  // 4. politie (LAR Politie 2017): gemiddeld 48 uur per week in elke 4 aaneengesloten weken (lopend, 192 uur)
+  [[28,192,'4 weken','48']].forEach(([n,max,lab,gem])=>{let lastHit=null;
     for(let k=0;k<sh.length;k++){const end=sh[k],from=addD(end.iso,-(n-1));const u=sh.filter(q=>q.iso>=from&&q.iso<=end.iso).reduce((x,q)=>x+q.h,0);
       if(u>max&&(!lastHit||end.iso>addD(lastHit,n-1))){lastHit=end.iso;I.push({iso:end.iso,sev:'rood',k:'gem'+n,t:`${fh(u)} uur in ${lab} t/m ${fmtL(end.iso)} (gemiddeld meer dan ${gem} per week)`})}}});
   I.sort((a,b)=>a.iso<b.iso?-1:1);_atw.set(key,I);return I}
