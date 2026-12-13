@@ -239,6 +239,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width
 .need{margin-left:auto;display:inline-flex;gap:3px;flex-wrap:wrap;justify-content:flex-end}.need .chip{min-width:34px;height:22px;font-size:11px;padding:0 4px}.need+.chev{margin-left:4px}
 .plist.slist li{grid-template-columns:minmax(0,1fr) auto;align-items:center}.sst{font-size:15px;margin-top:2px}
 h1.pmodus{color:var(--or)}
+.logl{display:grid;border-top:1px solid var(--line)}.lg{border-bottom:1px solid var(--line)}.lgh{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:baseline;padding:9px 2px;font-size:14px;line-height:1.35}.lgh:focus-visible{outline:2px solid var(--acc);outline-offset:2px}.lgh .dot{align-self:center}.lgtm{font-size:12px;color:var(--mut);white-space:nowrap}.lg.open .lgt{font-weight:700}.lgd{display:grid;gap:8px;padding:0 2px 12px 18px}
 .chat{display:grid;gap:6px}.msg{background:light-dark(#eef2f8,#22344d);border-radius:12px 12px 12px 4px;padding:7px 10px;font-size:14px;max-width:88%;justify-self:start;white-space:pre-wrap}.msg small{display:block;font-size:11px;font-weight:700;color:var(--mut);margin-bottom:2px}.msg.mpl{justify-self:end;border-radius:12px 12px 4px 12px;background:light-dark(#fde9cc,#4a3415)}
 .pnf{margin:0}.pnf textarea{min-height:56px}.h3bar{display:flex;align-items:center;justify-content:space-between;gap:8px}.h3bar h3{margin:0}.archl .req{opacity:.92}
 #pmode.on{background:var(--acc);color:light-dark(#fff,#0d1b29);border-color:var(--acc)}
@@ -514,7 +515,7 @@ async function verwerkGoedgekeurd(){let n=0;for(const r of REQ.filter(r=>r.statu
 /* ---------- rendering ---------- */
 function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',3200)}
 const chip=(P,c,m)=>{const s=styleOf(P,c)||['transparent','inherit'];return`<span class="chip${m?' m'+m:''}" style="background-color:${s[0]};color:${s[1]}">${esc(c)}</span>`};
-function render(){try{render0()}catch(e){console.error(e);const m=$('#main');if(m)m.innerHTML=`<div class="warnbox" style="margin-top:16px"><b>Er ging iets mis bij het tonen.</b> Stuur deze tekst naar de beheerder:<br><code style="font-size:12px;word-break:break-all">${esc((e&&e.message)||e)} ${esc(String(e&&e.stack||'').split('\n').slice(0,3).join(' | '))}</code></div>`;$('#nav').hidden=false}}
+function render(){try{render0();const sn=document.querySelector('.subnav'),ac=sn&&sn.querySelector('[aria-selected="true"]');if(ac){const r1=sn.getBoundingClientRect(),r2=ac.getBoundingClientRect();if(r2.right>r1.right||r2.left<r1.left)sn.scrollLeft+=r2.left-r1.left-16}}catch(e){console.error(e);const m=$('#main');if(m)m.innerHTML=`<div class="warnbox" style="margin-top:16px"><b>Er ging iets mis bij het tonen.</b> Stuur deze tekst naar de beheerder:<br><code style="font-size:12px;word-break:break-all">${esc((e&&e.message)||e)} ${esc(String(e&&e.stack||'').split('\n').slice(0,3).join(' | '))}</code></div>`;$('#nav').hidden=false}}
 function render0(){
   const nav=$('#nav');
   nav.hidden=false;
@@ -669,7 +670,7 @@ const Verzoeken={
   async lijst(){try{return JSON.parse(localStorage.getItem(this.key)||'[]')}catch(e){return[]}},
   async nieuw(r){const a=await this.lijst();a.push(r);this._w(a);return r},
   // Bij gedeelde opslag: alleen wijzigen als de status nog 'als' is (zodat twee collega's niet tegelijk akkoord geven).
-  async wijzig(id,patch,als){const a=await this.lijst(),r=a.find(x=>x.id===id);if(!r||(als&&r.status!==als))return null;Object.assign(r,patch);this._w(a);return r},
+  async wijzig(id,patch,als){const a=await this.lijst(),r=a.find(x=>x.id===id);if(!r||(als&&r.status!==als))return null;if(!(Object.keys(patch).length===1&&'verwerkt'in patch)){const e={at:new Date().toISOString(),who:(typeof ui!=='undefined'&&ui.me)||''};if(patch.status)e.st=patch.status;if(patch.declined)e.dec=1;if(patch.proposal)e.prop=patch.proposal.rejected?'nee':'ja';r.hist=[...(r.hist||[]),e].slice(-30)}Object.assign(r,patch);this._w(a);return r},
   _w(a){try{localStorage.setItem(this.key,JSON.stringify(a))}catch(e){}},
   bijWijziging(cb){addEventListener('storage',e=>{if(e.key===this.key)cb()})}
 };
@@ -894,9 +895,9 @@ function insConflicts(list){const res={},grp={};
 const list_find=iso=>list().find(p=>p.van<=iso&&iso<=p.tot);
 function renderPlan(P,chips){const AW=REQ.filter(r=>r.status==='wacht').sort((a,b)=>a.iso<b.iso?-1:1),AB=AW.filter(r=>r.kind==='aanbod'),IN=AW.filter(r=>r.kind==='ins'),W=AW.filter(r=>!r.kind),O=REQ.filter(r=>r.status==='open'&&r.iso>=today()).sort((a,b)=>a.iso<b.iso?-1:1),VS=REQ.filter(r=>r.status==='voorstel').sort((a,b)=>a.iso<b.iso?-1:1);
   const zk=ziekNu();
-  const tabs=[['zelf','Zelfroosteren',IN.length],['verz','Verzoeken',AB.length+W.length],['dienst','Diensten',zk.length],['mw','Medewerkers',0],['excel','Excel',0]];
+  const tabs=[['zelf','Zelfroosteren',IN.length],['verz','Verzoeken',AB.length+W.length],['dienst','Diensten',zk.length],['mw','Medewerkers',0],['log','Logboek',0],['excel','Excel',0]];
   if(!tabs.some(t=>t[0]===ui.ptab))ui.ptab=IN.length&&!(AB.length+W.length)?'zelf':'verz';
-  const sub={zelf:'Inschrijvingen en voorstellen in de zelfroosterfase.',verz:'Ruilen, wijzigingen en aanmeldingen voor open diensten.',dienst:'Diensten van iedereen wijzigen, in elke periode. Ook ziek en beter melden.',mw:'Wie er in de vaste kern en bij de generalisten zit, met contracturen.',excel:'Roosters inlezen en een Excel maken voor het planloket.'}[ui.ptab];
+  const sub={zelf:'Inschrijvingen en voorstellen in de zelfroosterfase.',verz:'Ruilen, wijzigingen en aanmeldingen voor open diensten.',dienst:'Diensten van iedereen wijzigen, in elke periode. Ook ziek en beter melden.',mw:'Wie er in de vaste kern en bij de generalisten zit, met contracturen.',log:'Alle wijzigingen en berichten van het hele team. Tik op een regel voor details.',excel:'Roosters inlezen en een Excel maken voor het planloket.'}[ui.ptab];
   let h=`<div class="bar"><div><h2>Planner</h2><div class="meta">${sub}</div></div>${todayBtn()}</div><div class="subnav" role="tablist" aria-label="Planner">${tabs.map(([k,t,n])=>`<button role="tab" data-ptab="${k}" aria-selected="${ui.ptab===k}">${t}${n?`<span class="cnt">${n}</span>`:''}</button>`).join('')}</div>`;
   const card=(r,btn)=>`<div class="req"><div class="t1"><span class="dot ${dotOf(r.status)}"></span>${fmtL(r.iso)} · ${r.kind==='aanbod'?'Aanmelding open dienst':r.kind==='ins'?'Inschrijving':r.type==='over'?'Overnemen':r.type==='ruil'?'Ruilen':r.type==='plan'?'Verzoek aan de planner':'Wijziging'}</div><div class="t2">${r.kind==='aanbod'?esc(r.from)+' biedt zich aan':r.kind==='ins'?esc(r.from)+' schrijft zich in':`${esc(r.from)} vroeg ${esc(toName(r))}${r.by?`, ${esc(r.by)} gaf akkoord`:''}`}</div><div class="eff">${changesHtml(r)}<div style="margin-top:6px">${covText(r)}</div></div>${chatHtml(r,ui.me)}${btn}</div>`;
   const okb=r=>`<label class="fld pnf">Toelichting voor ${esc(firstName(r.from))} (mag leeg)<textarea class="pnote" data-pn="${esc(r.id)}" maxlength="300" rows="2">${esc((ui.pn||{})[r.id]||'')}</textarea></label><div class="tools"><button class="pri" data-pok="${esc(r.id)}">Goedkeuren</button><button data-paf="${esc(r.id)}">Afkeuren</button></div>`;
@@ -916,6 +917,7 @@ function renderPlan(P,chips){const AW=REQ.filter(r=>r.status==='wacht').sort((a,
     h+=`<section class="ps"><h3>Nog bij collega's (${O.length})</h3>${O.length?O.map(r=>`<div class="req"><div class="t1"><span class="dot open"></span>${fmtL(r.iso)}</div><div class="t2">${esc(r.from)} → ${esc(toName(r))} · ${reqLine(r)}</div></div>`).join(''):'<p class="empty">Geen open verzoeken.</p>'}</section>`}
   else if(ui.ptab==='dienst')h+=renderDiensten(P,chips,zk);
   else if(ui.ptab==='mw')h+=renderStaff(P,chips);
+  else if(ui.ptab==='log')h+=renderLogboek();
   else{const L=loaded(),srcs=[...new Set(L.map(p=>p.src))];
     h+=`<section class="ps"><h3>Excel maken voor het planloket</h3><p class="meta" style="margin:0 0 10px">Maakt een periodebestand met de diensten zoals ze nu in de app staan. Met een tabblad Wijzigingen: wat er in de app is veranderd, en wat nieuw is sinds de vorige export.</p><div class="tools"><button class="pri" id="export">Exporteren</button></div></section>`;
     h+=`<section class="ps"><h3>Excel inlezen</h3><p class="meta" style="margin:0 0 10px">Voor de start: zet de diensten die nu al gevuld zijn eenmalig in de app. Lees je later een periode opnieuw in, dan vervangt het Excel-bestand die periode, ook wijzigingen die je in de app hebt gedaan.</p><div class="tools"><button class="pri" id="load">Excel inlezen</button>${L.length?'<button id="wipe">Periode wissen</button>':''}</div>
@@ -927,6 +929,39 @@ const ziekNu=()=>((D&&D.ziek)||[]).filter(z=>!z.beter&&z.tot>=today());
 const cellAt=(name,iso)=>{const R=list_find(iso);if(!R)return null;const P=per(R.key),i=P.days.indexOf(iso),p=P.people.find(x=>x.name===name);return{P,i,p,c:p?p.cells[i]||'':''}};
 const descOf=(P,c)=>(P.codes.find(o=>o.c.toUpperCase()===String(c||'').toUpperCase())||{}).b||'';
 const optPeople=(P,sel)=>{const g=(k,t)=>{const ns=P.people.filter(p=>p.g===k).map(p=>p.name);return ns.length?`<optgroup label="${t}">${ns.map(n=>`<option ${n===sel?'selected':''}>${esc(n)}</option>`).join('')}</optgroup>`:''};return g('Kern','Vaste kern')+g('Generalist','Generalist')+g('Schil','Schil')};
+/* ---------- logboek (alleen planners) ---------- */
+const AUTO_WHY=['Inschrijving zelfroosteren','Aanmelding open dienst','Voorstel planner geaccepteerd','Ruil/wijziging goedgekeurd'];
+function logItems(){const L=[],fn=firstName,tm=x=>x?`${fmtD(x.slice(0,10))} ${new Date(x).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})}`:'';
+  const what=r=>r.kind==='ins'?`inschrijving ${esc(r.want)} op ${fmtL(r.iso)}`:r.kind==='aanbod'?`aanmelding ${esc(r.want)} op ${fmtL(r.iso)}`:`${esc(r.fromCode||'')} → ${esc(r.want==='*'?'?':r.want)} op ${fmtL(r.iso)}`;
+  const det=r=>`<div class="eff">${changesHtml(r)||flow(pOf(r),[[r.from,r.fromCode,r.want==='*'?'':r.want]])}</div>${chatHtml(r,ui.me)}<p class="meta" style="margin:0">Status nu: ${esc(ST[r.status]||r.status)}</p>`;
+  REQ.filter(r=>r.kind!=='mut').forEach(r=>{
+    const verb=r.kind==='ins'?'schrijft zich in':r.kind==='aanbod'?'biedt zich aan':r.type==='plan'?'vraagt de planner':`vraagt ${esc(r.to==='*'?'iedereen':fn(r.to))}`;
+    L.push({id:r.id+'@0',at:r.at,who:r.from,t:`${esc(r.from)} ${verb}: ${what(r)}`,x:det(r),c:'open'});
+    let h=r.hist||[];if(!h.length){if(r.acceptedAt)h.push({at:r.acceptedAt,who:r.by,st:'wacht'});if(r.decidedAt)h.push({at:r.decidedAt,who:r.planner,st:r.status})}
+    h.forEach((e,j)=>{const w=e.who||'';let t='',c='open';
+      if(e.st==='wacht'&&e.prop==='nee'){t=`${esc(w)} wijst het voorstel van de planner af (${what(r)})`;c='nee'}
+      else if(e.st==='wacht'&&r.kind!=='ins'&&r.kind!=='aanbod'&&r.type!=='plan'){t=`${esc(w)} gaat akkoord met het verzoek van ${esc(fn(r.from))} (${what(r)})`;c='wacht'}
+      else if(e.st==='voorstel'){t=`${esc(w)} doet ${esc(fn(r.from))} een voorstel (${what(r)})`;c='open'}
+      else if(e.st==='ok'){t=`${esc(w)} keurt goed: ${esc(fn(r.from))}, ${what(r)}`;c='ok'}
+      else if(e.st==='af'){t=`${esc(w)} keurt af: ${esc(fn(r.from))}, ${what(r)}`;c='nee'}
+      else if(e.st==='nee'){t=`${esc(w)} zegt nee tegen het verzoek van ${esc(fn(r.from))}`;c='nee'}
+      else if(e.st==='weg'){t=`${esc(w||r.from)} trekt het verzoek in (${what(r)})`;c='nee'}
+      else if(e.dec){t=`${esc(w)} kan het verzoek van ${esc(fn(r.from))} niet overnemen`;c='nee'}
+      if(t)L.push({id:r.id+'@'+(j+1),at:e.at,who:w,t,x:det(r),c})})});
+  // Roosterwijzigingen; meerdere dagen in één keer (zoals ziek) worden één regel.
+  const lg=(D&&D.log||[]).map((l,k)=>({...l,k})).filter(l=>!AUTO_WHY.includes(l.why)),grp=[];
+  lg.forEach(l=>{const g=grp[grp.length-1];if(g&&g.by===l.by&&g.name===l.name&&g.why===l.why&&Math.abs(new Date(l.at)-new Date(g.at))<10000)g.ls.push(l);else grp.push({...l,ls:[l]})});
+  grp.forEach(g=>{const n=g.ls.length,P=per((list_find(g.iso)||{}).key)||{codes:DEFCODES};
+    const t=g.why==='Ziekmelding'?`${esc(g.by)} meldt ${esc(g.name)} ziek${n>1?` (${n} dagen)`:''} vanaf ${fmtL(g.iso)}`:g.why==='Beter gemeld'?`${esc(g.by)} meldt ${esc(g.name)} beter vanaf ${fmtL(g.iso)}`:`${esc(g.by||'Planner')} zet ${esc(g.name)}${n>1?` (${n} dagen)`:''} op ${esc(g.to||'leeg')} ${n>1?'vanaf':'op'} ${fmtL(g.iso)}`;
+    L.push({id:'l'+g.k,at:g.at,who:g.by,t,x:`<div class="eff">${flow(P,g.ls.map(l=>[fmtL(l.iso),l.van,l.to]))}</div>${g.why&&!['Ziekmelding','Beter gemeld'].includes(g.why)?`<p class="info">“${esc(g.why)}”</p>`:''}`,c:g.why==='Ziekmelding'?'nee':'mut'})});
+  return L.filter(e=>e.at).sort((a,b)=>a.at<b.at?1:-1).map(e=>({...e,tm:tm(e.at)}))}
+function renderLogboek(){const all=logItems(),n=ui.logN||60,q=(ui.logQ||'').trim().toLowerCase();
+  const L=q?all.filter(e=>e.t.toLowerCase().includes(q)):all;
+  let h=`<section class="ps"><label class="fld" style="margin-bottom:8px">Zoeken<input type="text" id="logq" value="${esc(ui.logQ||'')}" placeholder="Naam, dienst of datum" autocomplete="off"></label>`;
+  if(!L.length)return h+'<p class="empty">Nog niets in het logboek.</p></section>';
+  h+=`<div class="logl">${L.slice(0,n).map(e=>`<div class="lg${ui.logOpen===e.id?' open':''}"><button class="lgh" data-logx="${esc(e.id)}" aria-expanded="${ui.logOpen===e.id}"><span class="dot ${dotOf(e.c)}"></span><span class="lgt">${e.t}</span><span class="lgtm">${e.tm}</span></button>${ui.logOpen===e.id?`<div class="lgd">${e.x}</div>`:''}</div>`).join('')}</div>`;
+  if(L.length>n)h+=`<div class="tools" style="margin-top:8px"><button class="sm" data-logmore>Meer tonen (${L.length-n})</button></div>`;
+  return h+`<p class="meta">Op dit apparaat: verzoeken en wijzigingen die hier zijn gedaan. Met gedeelde opslag ziet de planner hier alles van het hele team.</p></section>`}
 function renderDiensten(P,chips,zk){
   if(!P.people.some(p=>p.name===ui.pe))ui.pe=(P.people.find(p=>p.g==='Kern')||P.people[0]||{}).name||'';
   const p=P.people.find(x=>x.name===ui.pe),t=today();
@@ -1215,6 +1250,8 @@ document.addEventListener('click',e=>{const t=e.target;
   const gd=t.closest('[data-goday]');if(gd){ui.day=+gd.dataset.goday;ui.tab='cal';render();scrollTo(0,0);return}
   if(t.closest('#mebtn')){openMe();return}
   const gf=t.closest('[data-gofase]');if(gf){ui.pk=gf.dataset.gofase;ui.tab='who';ui.openReq=null;$('#inmodal').style.display='none';saveUI();render();return}
+  const lx=t.closest('[data-logx]');if(lx){ui.logOpen=ui.logOpen===lx.dataset.logx?null:lx.dataset.logx;render();return}
+  if(t.closest('[data-logmore]')){ui.logN=(ui.logN||60)+100;render();return}
   if(t.closest('[data-parch]')){ui.parch=!ui.parch;render();return}
   if(t.closest('#pmode')){ui.pmode=!isPlanner();if(!ui.pmode&&ui.tab==='plan')ui.tab='cal';saveUI();render();toast(ui.pmode?'Plannerrol aan: je kunt diensten vullen en toewijzen':'Plannerrol uit: je schrijft in zoals iedere collega');return}
   if(t.closest('#inbox')){openInbox();return}
@@ -1266,7 +1303,7 @@ document.addEventListener('touchend',e=>{if(!swp)return;const t=e.changedTouches
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){['rqmodal','inmodal','memodal','modal','exmodal'].forEach(id=>$('#'+id).style.display='none');ui.rq=null;return}
   if(ui.tab!=='cal'||/SELECT|INPUT|TEXTAREA/.test(e.target.tagName)||document.querySelector('.modal[style*=flex]'))return;const P=per(ui.pk);if(!P)return;
   if(e.key==='ArrowRight'&&ui.day<P.days.length-1){ui.day++;render()}if(e.key==='ArrowLeft'&&ui.day>0){ui.day--;render()}});
-document.addEventListener('input',e=>{if(e.target.id==='rqnote'&&ui.rq)ui.rq.note=e.target.value;const pn=e.target.dataset&&e.target.dataset.pn;if(pn){ui.pn=ui.pn||{};ui.pn[pn]=e.target.value}});
+document.addEventListener('input',e=>{if(e.target.id==='rqnote'&&ui.rq)ui.rq.note=e.target.value;if(e.target.id==='logq'){ui.logQ=e.target.value;const c=e.target.selectionStart;render();const f=$('#logq');if(f){f.focus();f.setSelectionRange(c,c)}return}const pn=e.target.dataset&&e.target.dataset.pn;if(pn){ui.pn=ui.pn||{};ui.pn[pn]=e.target.value}});
 document.addEventListener('change',e=>{const t=e.target;
   if(t.id==='pesel'){ui.pe=t.value;render();return}
   if(t.id==='zkfrom'&&ui.rq&&t.value){ui.rq.from=t.value;renderReq();return}
