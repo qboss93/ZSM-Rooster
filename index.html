@@ -239,7 +239,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width
 .need{margin-left:auto;display:inline-flex;gap:3px;flex-wrap:wrap;justify-content:flex-end}.need .chip{min-width:34px;height:22px;font-size:11px;padding:0 4px}.need+.chev{margin-left:4px}
 .plist.slist li{grid-template-columns:minmax(0,1fr) auto;align-items:center}.sst{font-size:15px;margin-top:2px}
 h1.pmodus{color:var(--or)}
-.req.zkreq{border-color:var(--lo);border-width:2px}.zkn{color:var(--lo);display:flex;align-items:center;gap:6px}.zkx{flex:0 0 auto}.zki{display:inline-flex;vertical-align:middle}.cnt.red{background:var(--lo);color:#fff}
+.req.zkreq{border-color:var(--lo);border-width:2px}.zkn{color:var(--lo);display:flex;align-items:center;gap:6px}.zkx{flex:0 0 auto}.zki{display:inline-flex;vertical-align:middle}.cnt.red{background:var(--lo);color:#fff}.vkm{margin:12px 0 4px;font-size:14px;text-transform:capitalize;color:var(--mut)}.vkl{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}.vkl li{display:grid;grid-template-columns:auto minmax(0,1fr) 36px;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.vkl li span{display:grid;line-height:1.25}.vkl small{color:var(--mut);font-size:13px}.vkl li.past{opacity:.55}.vkl .rdel{position:static}
 .logl{display:grid;border-top:1px solid var(--line)}.lg{border-bottom:1px solid var(--line)}.lgh{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:baseline;padding:9px 2px;font-size:14px;line-height:1.35}.lgh:focus-visible{outline:2px solid var(--acc);outline-offset:2px}.lgh .dot{align-self:center}.lgtm{font-size:12px;color:var(--mut);white-space:nowrap}.lg.open .lgt{font-weight:700}.lgd{display:grid;gap:8px;padding:0 2px 12px 18px}
 .chat{display:grid;gap:6px}.msg{background:light-dark(#eef2f8,#22344d);border-radius:12px 12px 12px 4px;padding:7px 10px;font-size:14px;max-width:88%;justify-self:start;white-space:pre-wrap}.msg small{display:block;font-size:11px;font-weight:700;color:var(--mut);margin-bottom:2px}.msg.mpl{justify-self:end;border-radius:12px 12px 4px 12px;background:light-dark(#fde9cc,#4a3415)}
 .pnf{margin:0}.pnf textarea{min-height:56px}.h3bar{display:flex;align-items:center;justify-content:space-between;gap:8px}.h3bar h3{margin:0}.archl .req{opacity:.92}
@@ -785,7 +785,7 @@ function openShift(i){ui.rq={pk:ui.pk,i,want:'',mode:'een',to:'',note:''};$('#rq
 function renderReq(){const q=ui.rq,box=$('#rqbody');if(!q){$('#rqmodal').style.display='none';return}
   if(q.kind==='ins'||q.kind==='aanbod')return renderIns();
   if(q.kind==='vs')return renderVs();
-  if(q.kind==='pe')return renderPe();if(q.kind==='fill')return renderFill();if(q.kind==='ziek')return renderZiek();if(q.kind==='beter')return renderBeter();if(q.kind==='staff')return renderStaffPop();
+  if(q.kind==='pe')return renderPe();if(q.kind==='fill')return renderFill();if(q.kind==='ziek')return renderZiek();if(q.kind==='beter')return renderBeter();if(q.kind==='staff')return renderStaffPop();if(q.kind==='vak')return renderVak();
   const P=per(q.pk),me=P&&P.people.find(p=>p.name===ui.me);if(!me){$('#rqmodal').style.display='none';return}
   const i=q.i,iso=P.days[i],myc=me.cells[i]||'',dsc=c=>(P.codes.find(o=>o.c.toUpperCase()===String(c).toUpperCase())||{}).b||'';
   let h=`<div><h2 style="font-size:24px">${fmtL(iso)}</h2><div class="drow"><span class="dl">Jouw dienst:</span>${vchip(P,myc)}<span class="meta">${esc(dsc(myc))}</span></div>`;
@@ -902,7 +902,7 @@ function renderPlan(P,chips){const AW=REQ.filter(r=>r.status==='wacht').sort((a,
   const zk=ziekNu();
   const tabs=[['zelf','Zelfroosteren',IN.length],['verz','Verzoeken',AB.length+W.length],['dienst','Diensten',0],['ovz','Overzichten',0],['mw','Medewerkers',zk.length,'red'],['log','Logboek',0],['excel','Excel',0]];
   if(!tabs.some(t=>t[0]===ui.ptab))ui.ptab=IN.length&&!(AB.length+W.length)?'zelf':'verz';
-  const sub={zelf:'Inschrijvingen en voorstellen in de zelfroosterfase.',verz:'Ruilen, wijzigingen en aanmeldingen voor open diensten.',dienst:'Diensten van iedereen wijzigen, in elke periode. Ook ziek en beter melden.',mw:'Wie er in de vaste kern en bij de generalisten zit, met contracturen.',ovz:'Overzichten van het rooster.',log:'Alle wijzigingen en berichten van het hele team. Tik op een regel voor details.',excel:'Roosters inlezen en een Excel maken voor het planloket.'}[ui.ptab];
+  const sub={zelf:'Inschrijvingen en voorstellen in de zelfroosterfase.',verz:'Ruilen, wijzigingen en aanmeldingen voor open diensten.',dienst:'Diensten van iedereen wijzigen, in elke periode. Ook ziek en beter melden.',mw:'Wie er in de vaste kern en bij de generalisten zit, met contracturen.',ovz:'Vakanties van het hele jaar en wie zijn rooster nog moet invullen.',log:'Alle wijzigingen en berichten van het hele team. Tik op een regel voor details.',excel:'Roosters inlezen en een Excel maken voor het planloket.'}[ui.ptab];
   let h=`<div class="bar"><div><h2>Planner</h2><div class="meta">${sub}</div></div>${todayBtn()}</div><div class="subnav" role="tablist" aria-label="Planner">${tabs.map(([k,t,n,c])=>`<button role="tab" data-ptab="${k}" aria-selected="${ui.ptab===k}">${t}${n?`<span class="cnt${c?' '+c:''}"${c==='red'?` aria-label="${n} ziek"`:''}>${n}</span>`:''}</button>`).join('')}</div>`;
   const card=(r,btn)=>`<div class="req"><div class="t1"><span class="dot ${dotOf(r.status)}"></span>${fmtL(r.iso)} · ${r.kind==='aanbod'?'Aanmelding open dienst':r.kind==='ins'?'Inschrijving':r.type==='over'?'Overnemen':r.type==='ruil'?'Ruilen':r.type==='plan'?'Verzoek aan de planner':'Wijziging'}</div><div class="t2">${r.kind==='aanbod'?esc(r.from)+' biedt zich aan':r.kind==='ins'?esc(r.from)+' schrijft zich in':`${esc(r.from)} vroeg ${esc(toName(r))}${r.by?`, ${esc(r.by)} gaf akkoord`:''}`}</div><div class="eff">${changesHtml(r)}<div style="margin-top:6px">${covText(r)}</div></div>${chatHtml(r,ui.me)}${btn}</div>`;
   const okb=r=>`<label class="fld pnf">Toelichting voor ${esc(firstName(r.from))} (mag leeg)<textarea class="pnote" data-pn="${esc(r.id)}" maxlength="300" rows="2">${esc((ui.pn||{})[r.id]||'')}</textarea></label><div class="tools"><button class="pri" data-pok="${esc(r.id)}">Goedkeuren</button><button data-paf="${esc(r.id)}">Afkeuren</button></div>`;
@@ -923,7 +923,7 @@ function renderPlan(P,chips){const AW=REQ.filter(r=>r.status==='wacht').sort((a,
   else if(ui.ptab==='dienst')h+=renderDiensten(P,chips,zk);
   else if(ui.ptab==='mw')h+=renderStaff(P,chips);
   else if(ui.ptab==='log')h+=renderLogboek();
-  else if(ui.ptab==='ovz')h+='<section class="ps"><p class="empty">Hier komen binnenkort overzichten.</p></section>';
+  else if(ui.ptab==='ovz')h+=renderOverzicht(P);
   else{const L=loaded(),srcs=[...new Set(L.map(p=>p.src))];
     h+=`<section class="ps"><h3>Excel maken voor het planloket</h3><p class="meta" style="margin:0 0 10px">Maakt een periodebestand met de diensten zoals ze nu in de app staan. Met een tabblad Wijzigingen: wat er in de app is veranderd, en wat nieuw is sinds de vorige export.</p><div class="tools"><button class="pri" id="export">Exporteren</button></div></section>`;
     h+=`<section class="ps"><h3>Excel inlezen</h3><p class="meta" style="margin:0 0 10px">Voor de start: zet de diensten die nu al gevuld zijn eenmalig in de app. Lees je later een periode opnieuw in, dan vervangt het Excel-bestand die periode, ook wijzigingen die je in de app hebt gedaan.</p><div class="tools"><button class="pri" id="load">Excel inlezen</button>${L.length?'<button id="wipe">Periode wissen</button>':''}</div>
@@ -970,6 +970,44 @@ function renderLogboek(){const all=logItems(),n=ui.logN||60,q=(ui.logQ||'').trim
   if(L.length>n)h+=`<div class="tools" style="margin-top:8px"><button class="sm" data-logmore>Meer tonen (${L.length-n})</button></div>`;
   return h+`<p class="meta">Op dit apparaat: verzoeken en wijzigingen die hier zijn gedaan. Met gedeelde opslag ziet de planner hier alles van het hele team.</p></section>`}
 const ZKX='<svg class="zkx" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="10.2" fill="none" stroke="currentColor" stroke-width="2"/><path fill="currentColor" d="M10 5.5h4v4.5h4.5v4H14v4.5h-4V14H5.5v-4H10z"/></svg>';
+/* ---------- overzichten ---------- */
+const isVK=(P,c)=>!!c&&catOf(P,c)==='Verlof';
+function vakBlokken(y){const per_=list().filter(p=>p.y===y).map(p=>per(p.key)).filter(Boolean),by={};
+  per_.forEach(P=>P.people.forEach(p=>{if(p.g!=='Kern'&&p.g!=='Generalist')return;P.days.forEach((d,i)=>{const c=p.cells[i];if(isVK(P,c))(by[p.name]=by[p.name]||[]).push({d,c:c.toUpperCase()})})}));
+  const out=[];for(const[n,ds]of Object.entries(by)){ds.sort((a,b)=>a.d<b.d?-1:1);let b=null;
+    ds.forEach(x=>{if(b&&addD(b.tot,1)===x.d&&b.c===x.c){b.tot=x.d;b.n++}else{b={name:n,van:x.d,tot:x.d,c:x.c,n:1};out.push(b)}})}
+  return out.sort((a,b)=>a.van<b.van?-1:a.van>b.van?1:a.name.localeCompare(b.name))}
+function renderOverzicht(P){const y=P.y,bl=vakBlokken(y),t=today();
+  let h=`<section class="ps"><div class="h3bar"><h3>Vakanties ${y} (${bl.length})</h3><button class="sm pri" data-vakadd>Vakantie toevoegen</button></div>`;
+  const MN=['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'],gm={};bl.forEach(b=>(gm[b.van.slice(0,7)]=gm[b.van.slice(0,7)]||[]).push(b));
+  h+=bl.length?Object.entries(gm).map(([m,bs])=>`<h4 class="vkm">${MN[+m.slice(5)-1]}</h4><ul class="vkl">${bs.map(b=>`<li class="${b.tot<t?'past':''}">${chip(P,b.c)}<span><b>${esc(b.name)}</b><small>${fmtL(b.van)}${b.tot!==b.van?` – ${fmtL(b.tot)}`:''} · ${b.n} d</small></span><button class="rdel" data-vakdel="${esc(b.name)}|${b.van}|${b.tot}" aria-label="Vakantie van ${esc(b.name)} verwijderen" title="Verwijderen">×</button></li>`).join('')}</ul>`).join(''):'<p class="empty">Er staan nog geen vakanties in het rooster.</p>';
+  h+=`</section>`;
+  const zp=list().filter(p=>phase(p)==='zelf');
+  h+=`<section class="ps"><h3>Nog in te vullen (zelfroosteren)</h3>`;
+  if(!zp.length)return h+'<p class="empty">Er is nu geen periode open voor zelfroosteren.</p></section>';
+  if(!zp.some(p=>p.key===ui.ovp))ui.ovp=zp[0].key;
+  h+=`<div class="subnav" role="tablist" aria-label="Periode">${zp.map(p=>`<button role="tab" data-ovp="${p.key}" aria-selected="${ui.ovp===p.key}">P${p.n}</button>`).join('')}</div>`;
+  const Q=per(ui.ovp),rows=Q.people.filter(p=>(p.g==='Kern'||p.g==='Generalist')&&p.adv!==false&&p.con).map(p=>{const sim={...p,cells:p.cells.slice()};let n=0;Q.days.forEach((d,i)=>{const r=insOf(p.name,d);if(r){sim.cells[i]=r.want;n++}});const hh=hours(Q,sim);return{p,hh,n,mis:p.con-hh.uren}}).sort((a,b)=>b.mis-a.mis);
+  const open=rows.filter(r=>r.mis>Q.S.marge),ok=rows.length-open.length;
+  h+=`<p class="meta" style="margin:8px 0">P${Q.n}: ${fmtD(Q.van)} – ${fmtD(Q.tot)} · zelfroosteren tot en met ${fmtL(addD(Q.van,-15))}. Telt de diensten in het rooster plus inschrijvingen die nog bij de planner liggen.</p>`;
+  h+=open.length?`<ul class="plist slist">${open.map(r=>`<li><div><b>${esc(r.p.name)}</b><div class="meta">${r.hh.uren===0?'<b class="sal-lo">nog niets ingevuld</b>':`<b>${r.hh.uren}</b> van ${r.p.con} uur · nog <b class="sal-lo">${r.mis}</b> uur te gaan`}${r.n?` · ${r.n} inschrijving${r.n>1?'en':''}`:''}</div></div></li>`).join('')}</ul>`:'<p class="empty">Iedereen heeft genoeg uren ingevuld.</p>';
+  if(ok)h+=`<p class="meta">${ok} collega${ok>1?"'s hebben":' heeft'} genoeg ingevuld (binnen ${Q.S.marge} uur van het contract).</p>`;
+  return h+'</section>'}
+function openVak(){ui.rq={kind:'vak',name:'',van:today(),tot:today()};$('#rqmodal').style.display='flex';renderReq()}
+function vakDagen(q){const A=[];if(!q.name||!q.van||!q.tot||q.tot<q.van)return A;for(let d=q.van,k=0;d<=q.tot&&k<400;d=addD(d,1),k++){const x=dayCode(q.name,d);A.push({iso:d,c:x?x.c:''})}return A}
+function renderVak(){const q=ui.rq,box=$('#rqbody'),ppl=mePeople().map(a=>a.name).sort((a,b)=>a.localeCompare(b)),A=vakDagen(q),P0=per(curKey())||{codes:DEFCODES};
+  const werk=A.filter(a=>a.c&&WORK.includes(catOf(P0,a.c))),nd=A.length;
+  let h=`<div class="mhead"><h2 style="font-size:24px">Vakantie toevoegen</h2><button class="mx" data-close="rqmodal" aria-label="Sluiten">×</button></div>
+   <label class="fld">Medewerker<select id="vkname"><option value="">Kies…</option>${ppl.map(n=>`<option ${n===q.name?'selected':''}>${esc(n)}</option>`).join('')}</select></label>
+   <div class="zkf"><label class="fld">Van<input type="date" id="vkvan" value="${q.van}"></label><label class="fld">Tot en met<input type="date" id="vktot" value="${q.tot}"></label></div>`;
+  if(q.name&&nd){h+=`<p class="meta">${nd} dag${nd>1?'en':''} krijgen VK.</p>`;if(werk.length)h+=`<div class="warnbox"><b>${werk.length} dienst${werk.length>1?'en komen':' komt'} open te staan</b>${flow(P0,werk.map(a=>[fmtL(a.iso),a.c,'VK']))}</div>`}
+  else if(q.name&&q.tot<q.van)h+='<p class="warnbox">De einddatum ligt voor de begindatum.</p>';
+  h+=`<div class="tools"><button class="pri" id="vksave" ${q.name&&nd?'':'disabled'}>Opslaan</button><button data-close="rqmodal">Annuleren</button></div><p class="info">De medewerker krijgt een bericht in de envelop. Open diensten zie je daarna in Problemen.</p>`;
+  box.innerHTML=h}
+async function saveVak(){const q=ui.rq,A=vakDagen(q),ch=[];A.forEach(a=>{const old=zetDienst(q.name,a.iso,'VK','Vakantie');if(old!=null&&!same(old,'VK'))ch.push({name:q.name,iso:a.iso,van:old,to:'VK'})});
+  if(!ch.length){toast('Er is niets veranderd.');return}bewaren();await meldWijziging(q.name,ch,`Vakantie ${fmtL(q.van)}${q.tot!==q.van?' t/m '+fmtL(q.tot):''}`);await loadReq();ui.rq=null;$('#rqmodal').style.display='none';render();toast(`Vakantie van ${firstName(q.name)} staat in het rooster.`)}
+async function delVak(name,van,tot){const ch=[];for(let d=van;d<=tot;d=addD(d,1)){const x=dayCode(name,d);if(x&&x.P&&isVK(x.P,x.c)){const old=zetDienst(name,d,'','Vakantie verwijderd');if(old!=null)ch.push({name,iso:d,van:old,to:''})}}
+  if(!ch.length)return;bewaren();await meldWijziging(name,ch,'Vakantie verwijderd');await loadReq();render();toast(`Vakantie van ${firstName(name)} is verwijderd.`)}
 function renderDiensten(P,chips,zk){
   if(!P.people.some(p=>p.name===ui.pe))ui.pe=(P.people.find(p=>p.g==='Kern')||P.people[0]||{}).name||'';
   const p=P.people.find(x=>x.name===ui.pe),t=today();
@@ -1276,6 +1314,10 @@ document.addEventListener('click',e=>{const t=e.target;
   const fa=t.closest('[data-fask]');if(fa){fillAsk(fa.dataset.fask,fa.dataset.fiso,fa.dataset.fcode,fa.dataset.fvan);return}
   const vqo=t.closest('[data-vqok]');if(vqo){answerVraag(vqo.dataset.vqok,true);return}
   const vqn=t.closest('[data-vqno]');if(vqn){answerVraag(vqn.dataset.vqno,false);return}
+  if(t.closest('[data-vakadd]')){openVak();return}
+  const vd=t.closest('[data-vakdel]');if(vd){const[a,b,c]=vd.dataset.vakdel.split('|');delVak(a,b,c);return}
+  if(t.closest('#vksave')){saveVak();return}
+  const ov=t.closest('[data-ovp]');if(ov){ui.ovp=ov.dataset.ovp;render();return}
   const lx=t.closest('[data-logx]');if(lx){ui.logOpen=ui.logOpen===lx.dataset.logx?null:lx.dataset.logx;render();return}
   if(t.closest('[data-logmore]')){ui.logN=(ui.logN||60)+100;render();return}
   if(t.closest('[data-parch]')){ui.parch=!ui.parch;render();return}
@@ -1334,7 +1376,8 @@ document.addEventListener('change',e=>{const t=e.target;
   if(t.id==='pesel'){ui.pe=t.value;render();return}
   if(t.id==='zkfrom'&&ui.rq&&t.value){ui.rq.from=t.value;renderReq();return}
   if(t.id==='zkn'&&ui.rq){ui.rq.n=Math.max(1,Math.min(120,parseInt(t.value)||1));renderReq();return}
-  if(t.id==='btfrom'&&ui.rq&&t.value){ui.rq.from=t.value;renderReq();return}});
+  if(t.id==='btfrom'&&ui.rq&&t.value){ui.rq.from=t.value;renderReq();return}
+  if(ui.rq&&ui.rq.kind==='vak'&&['vkname','vkvan','vktot'].includes(t.id)){const k={vkname:'name',vkvan:'van',vktot:'tot'}[t.id];ui.rq[k]=t.value;if(k==='van'&&ui.rq.tot<t.value)ui.rq.tot=t.value;renderReq();return}});
 $('#mlist').addEventListener('change',()=>{$('#mok').disabled=!document.querySelector('#mlist input:checked')});
 $('#mok').onclick=async()=>{const ks=[...document.querySelectorAll('#mlist input:checked')].map(x=>x.value);$('#modal').style.display='none';if(!ks.length)return;
   ks.forEach(k=>delete D.periods[k]);D.at=new Date().toISOString();const left=Object.keys(D.periods);
