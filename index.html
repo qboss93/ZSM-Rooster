@@ -238,6 +238,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width
 .plist .dt small{font-weight:400}
 .need{margin-left:auto;display:inline-flex;gap:3px;flex-wrap:wrap;justify-content:flex-end}.need .chip{min-width:34px;height:22px;font-size:11px;padding:0 4px}.need+.chev{margin-left:4px}
 .plist.slist li{grid-template-columns:minmax(0,1fr) auto;align-items:center}.sst{font-size:15px;margin-top:2px}
+h1.pmodus{color:var(--or)}
 #pmode.on{background:var(--acc);color:light-dark(#fff,#0d1b29);border-color:var(--acc)}
 .top{flex-wrap:nowrap;align-items:flex-start;gap:10px 12px}.top>div:first-child{min-width:0}.hbtns{flex:0 0 auto;gap:6px}
 @media (max-width:420px){.top h1{font-size:clamp(20px,6.4vw,28px)}.hbtns .rnd,.mebtn.set{width:40px;height:40px;min-height:40px}.top #brand:empty{display:none}}
@@ -524,7 +525,7 @@ function render0(){
   const cp=problems(per(curKey())),nw=REQ.filter(r=>r.status==='wacht').length;
   nav.innerHTML=[['cal','Kalender'],['prob','Problemen'],['who','Mijn rooster'],...(isPlanner()?[['plan','Planner']]:[])].map(([k,t])=>`<button data-tab="${k}" aria-current="${ui.tab===k}">${t}${k==='prob'&&cp.open?`<span class="cnt">${cp.open}</span>`:''}${k==='plan'&&nw?`<span class="cnt" style="background:var(--or)">${nw}</span>`:''}</button>`).join('');
   const L=loaded(),srcs=[...new Set(L.map(p=>p.src))],multiY=new Set(list().map(p=>p.y)).size>1;
-  $('#meta').textContent='ZSM Breda';
+  $('#meta').textContent='ZSM Breda';{const t=$('.top h1');t.textContent=isPlanner()?'Plannersmodus':'Teamrooster';t.classList.toggle('pmodus',isPlanner())};
   const emp=p=>{const x=per(p.key);return x&&x.empty};
   const chips=`<div class="pchips">${list().map(p=>`<button data-pk="${p.key}" aria-current="${p.key===P.key}" class="${p.key===curKey()?'now':''}" title="${fmtD(p.van)} – ${fmtD(p.tot)} · ${faseTxt(p)}${emp(p)?' · nog leeg':''}"${emp(p)?' data-leeg="1"':''} data-fase="${phase(p)}">P${p.n}${multiY?' ’'+String(p.y).slice(2):''}</button>`).join('')}</div><div class="fases"><span><i class="fz"></i>zelfroosteren</span><span><i class="fp"></i>planfase</span><span><i class="fv"></i>vastgesteld</span></div>`;
   let h=L.length?'':`<div class="drop" id="drop"><h2>Nog geen rooster op dit apparaat</h2><p>De planner zet de diensten die al gevuld zijn eenmalig in de app met het werkboek <b>Zelfroosteren ZSM 2027.xlsx</b> of periodebestanden zoals <b>Periode 2-2027 (1-2 tm 28-2).xlsx</b>. Daarna werkt de app zelfstandig. Zolang er geen gedeelde opslag is, staat het rooster alleen op dit apparaat.</p><button class="pri" id="load2">Bestanden kiezen</button></div>`;
