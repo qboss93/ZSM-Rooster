@@ -239,6 +239,8 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width
 .need{margin-left:auto;display:inline-flex;gap:3px;flex-wrap:wrap;justify-content:flex-end}.need .chip{min-width:34px;height:22px;font-size:11px;padding:0 4px}.need+.chev{margin-left:4px}
 .plist.slist li{grid-template-columns:minmax(0,1fr) auto;align-items:center}.sst{font-size:15px;margin-top:2px}
 h1.pmodus{color:var(--or)}
+.chat{display:grid;gap:6px}.msg{background:light-dark(#eef2f8,#22344d);border-radius:12px 12px 12px 4px;padding:7px 10px;font-size:14px;max-width:88%;justify-self:start;white-space:pre-wrap}.msg small{display:block;font-size:11px;font-weight:700;color:var(--mut);margin-bottom:2px}.msg.mpl{justify-self:end;border-radius:12px 12px 4px 12px;background:light-dark(#fde9cc,#4a3415)}
+.pnf{margin:0}.pnf textarea{min-height:56px}.h3bar{display:flex;align-items:center;justify-content:space-between;gap:8px}.h3bar h3{margin:0}.archl .req{opacity:.92}
 #pmode.on{background:var(--acc);color:light-dark(#fff,#0d1b29);border-color:var(--acc)}
 .top{flex-wrap:nowrap;align-items:flex-start;gap:10px 12px}.top>div:first-child{min-width:0}.hbtns{flex:0 0 auto;gap:6px}
 @media (max-width:420px){.top h1{font-size:clamp(20px,6.4vw,28px)}.hbtns .rnd,.mebtn.set{width:40px;height:40px;min-height:40px}.top #brand:empty{display:none}}
@@ -674,6 +676,8 @@ const Verzoeken={
 let REQ=[];
 async function loadReq(){REQ=await Verzoeken.lijst()}
 const ACTIEF=['open','wacht','voorstel'];
+function chatHtml(r,meName){const m=[];if(r.note&&r.kind!=='mut')m.push({who:r.from,t:r.note,pl:false});if(r.pnote)m.push({who:r.planner||'Planner',t:r.pnote,pl:true});if(!m.length)return'';
+  return`<div class="chat">${m.map(x=>`<div class="msg${x.pl?' mpl':''}"><small>${x.who===meName?'Jij':esc(x.who)}${x.pl?' (planner)':''}</small>${esc(x.t)}</div>`).join('')}</div>`}
 const ST={voorstel:'Voorstel van de planner',open:'Wacht op collega',wacht:'Ligt bij de planner',ok:'Goedgekeurd door de planner',af:'Afgekeurd door de planner',nee:'Niet akkoord van collega',weg:'Ingetrokken',mut:'Rooster gewijzigd door de planner'};
 const dotOf=s=>s==='open'||s==='voorstel'||s==='mut'?'open':s==='wacht'?'wacht':s==='ok'?'ok':'nee';
 function approvedChanges(){return REQ.filter(r=>r.status==='ok'&&!r.verwerkt&&r.changes).sort((a,b)=>a.decidedAt<b.decidedAt?-1:1).flatMap(r=>r.changes)}
@@ -843,7 +847,7 @@ function renderInbox(){const box=$('#inbody'),s=seenSet(),inc=forMe(),hid=hidSet
     return item(r,{t:`${esc(r.from)}`,s:`${fmtL(r.iso)} · ${r.type==='over'?'wil dat iemand de dienst overneemt':r.type==='ruil'?'wil ruilen':'wil '+esc(r.want)+' in plaats van '+esc(r.fromCode)}${r.to==='*'?' · aan iedereen':' · aan jou'}`,x:x2},!s.has(r.id+':open'))}).join('')}</div>`:(vs.length?'':'<p class="empty">Geen open verzoeken voor jou.</p>');
   h+=`<h3>Jouw verzoeken en akkoorden</h3>`;
   const ownItem=r=>{const isNew=(r.from===ui.me?r.status!=='open':['ok','af'].includes(r.status))&&!s.has(r.id+':'+r.status);
-    const x=`${r.changes?`<div class="eff">Wijziging${r.status==='ok'?'':' na goedkeuring'}:${changesHtml(r)}</div>`:r.from===ui.me?`<div class="eff">${flow(pOf(r),[['Jij',r.fromCode,r.want==='*'?'':r.want]])}</div>`:''}${r.note?`<p class="info">“${esc(r.note)}”</p>`:''}${r.from===ui.me&&ACTIEF.includes(r.status)?`<div class="tools"><button data-cancel="${esc(r.id)}">Verzoek intrekken</button></div>`:''}`;
+    const x=`${r.changes?`<div class="eff">Wijziging${r.status==='ok'?'':' na goedkeuring'}:${changesHtml(r)}</div>`:r.from===ui.me?`<div class="eff">${flow(pOf(r),[['Jij',r.fromCode,r.want==='*'?'':r.want]])}</div>`:''}${r.kind==='mut'?(r.note?`<p class="info">“${esc(r.note)}”</p>`:''):chatHtml(r,ui.me)}${r.from===ui.me&&ACTIEF.includes(r.status)?`<div class="tools"><button data-cancel="${esc(r.id)}">Verzoek intrekken</button></div>`:''}`;
     if(r.kind==='mut')return item({...r,status:'mut'},{t:ST.mut,s:reqLine(r),x},isNew,true);
     return item(r,{t:ST[r.status],s:r.from===ui.me?`Jij → ${esc(toName(r))}${r.by?` (akkoord: ${esc(r.by)})`:''} · ${reqLine(r)}`:`Jij nam over van ${esc(r.from)} · ${reqLine(r)}`,x},isNew,true)};
   const byS={},sk=r=>r.kind==='mut'?'mut':r.status;own.forEach(r=>(byS[sk(r)]=byS[sk(r)]||[]).push(r));
@@ -884,8 +888,8 @@ function renderPlan(P,chips){const AW=REQ.filter(r=>r.status==='wacht').sort((a,
   if(!tabs.some(t=>t[0]===ui.ptab))ui.ptab=IN.length&&!(AB.length+W.length)?'zelf':'verz';
   const sub={zelf:'Inschrijvingen en voorstellen in de zelfroosterfase.',verz:'Ruilen, wijzigingen en aanmeldingen voor open diensten.',dienst:'Diensten van iedereen wijzigen, in elke periode. Ook ziek en beter melden.',mw:'Wie er in de vaste kern en bij de generalisten zit, met contracturen.',excel:'Roosters inlezen en een Excel maken voor het planloket.'}[ui.ptab];
   let h=`<div class="bar"><div><h2>Planner</h2><div class="meta">${sub}</div></div>${todayBtn()}</div><div class="subnav" role="tablist" aria-label="Planner">${tabs.map(([k,t,n])=>`<button role="tab" data-ptab="${k}" aria-selected="${ui.ptab===k}">${t}${n?`<span class="cnt">${n}</span>`:''}</button>`).join('')}</div>`;
-  const card=(r,btn)=>`<div class="req"><div class="t1"><span class="dot ${dotOf(r.status)}"></span>${fmtL(r.iso)} · ${r.kind==='aanbod'?'Aanmelding open dienst':r.kind==='ins'?'Inschrijving':r.type==='over'?'Overnemen':r.type==='ruil'?'Ruilen':r.type==='plan'?'Verzoek aan de planner':'Wijziging'}</div><div class="t2">${r.kind==='aanbod'?esc(r.from)+' biedt zich aan':r.kind==='ins'?esc(r.from)+' schrijft zich in':`${esc(r.from)} vroeg ${esc(toName(r))}${r.by?`, ${esc(r.by)} gaf akkoord`:''}`}</div><div class="eff">${changesHtml(r)}<div style="margin-top:6px">${covText(r)}</div></div>${r.note?`<p class="info">“${esc(r.note)}”</p>`:''}${btn}</div>`;
-  const okb=r=>`<div class="tools"><button class="pri" data-pok="${esc(r.id)}">Goedkeuren</button><button data-paf="${esc(r.id)}">Afkeuren</button></div>`;
+  const card=(r,btn)=>`<div class="req"><div class="t1"><span class="dot ${dotOf(r.status)}"></span>${fmtL(r.iso)} · ${r.kind==='aanbod'?'Aanmelding open dienst':r.kind==='ins'?'Inschrijving':r.type==='over'?'Overnemen':r.type==='ruil'?'Ruilen':r.type==='plan'?'Verzoek aan de planner':'Wijziging'}</div><div class="t2">${r.kind==='aanbod'?esc(r.from)+' biedt zich aan':r.kind==='ins'?esc(r.from)+' schrijft zich in':`${esc(r.from)} vroeg ${esc(toName(r))}${r.by?`, ${esc(r.by)} gaf akkoord`:''}`}</div><div class="eff">${changesHtml(r)}<div style="margin-top:6px">${covText(r)}</div></div>${chatHtml(r,ui.me)}${btn}</div>`;
+  const okb=r=>`<label class="fld pnf">Toelichting voor ${esc(firstName(r.from))} (mag leeg)<textarea class="pnote" data-pn="${esc(r.id)}" maxlength="300" rows="2">${esc((ui.pn||{})[r.id]||'')}</textarea></label><div class="tools"><button class="pri" data-pok="${esc(r.id)}">Goedkeuren</button><button data-paf="${esc(r.id)}">Afkeuren</button></div>`;
   if(ui.ptab==='zelf'){
     const zp=list().filter(p=>phase(p)==='zelf');
     h+=`<section class="ps"><h3>Open voor zelfroosteren</h3>${zp.length?`<ul class="plist">${zp.map(p=>{const q=per(p.key),n=IN.filter(r=>r.iso>=p.van&&r.iso<=p.tot).length,o=problems(q).open;return`<li><div class="dt">P${p.n}<small>${fmtD(p.van)} – ${fmtD(p.tot)}</small></div><div>tot en met ${fmtD(addD(p.van,-15))} · <b>${n}</b> nieuwe inschrijving${n===1?'':'en'} · <b>${o}</b> open dienst${o===1?'':'en'}</div></li>`}).join('')}</ul>`:'<p class="empty">Er is nu geen periode open voor zelfroosteren.</p>'}</section>`;
@@ -894,7 +898,11 @@ function renderPlan(P,chips){const AW=REQ.filter(r=>r.status==='wacht').sort((a,
     h+=`<section class="ps"><h3>Voorstellen bij medewerkers (${VS.length})</h3>${VS.length?VS.map(r=>`<div class="req"><div class="t1"><span class="dot open"></span>${fmtL(r.iso)} · ${esc(r.from)}</div><div class="t2">Ingeschreven voor ${esc(r.want)}, voorstel ${esc(r.proposal.want)}. Wacht op antwoord.</div></div>`).join(''):'<p class="empty">Geen voorstellen die op antwoord wachten.</p>'}</section>`}
   else if(ui.ptab==='verz'){
     h+=`<section class="ps"><h3>Aanmeldingen voor open diensten (${AB.length})</h3>${AB.length?AB.map(r=>card(r,okb(r))).join(''):'<p class="empty">Niemand heeft zich aangeboden.</p>'}</section>`;
-    h+=`<section class="ps"><h3>Ruilen en wijzigingen (${W.length})</h3>${W.length?W.map(r=>card(r,okb(r))).join(''):'<p class="empty">Er ligt niets ter goedkeuring.</p>'}</section>`;
+    const AR=REQ.filter(r=>!r.kind&&['ok','af','nee','weg'].includes(r.status)).sort((a,b)=>((b.decidedAt||b.at)>(a.decidedAt||a.at)?1:-1));
+    h+=`<section class="ps"><div class="h3bar"><h3>Ruilen en wijzigingen (${W.length})</h3><button class="sm arch" data-parch aria-pressed="${!!ui.parch}">${ui.parch?'Archief sluiten':'Archief'}${AR.length?` (${AR.length})`:''}</button></div>`;
+    if(ui.parch)h+=AR.length?`<div class="archl">${AR.map(r=>card(r,`<p class="meta" style="margin:0">${esc(ST[r.status]||r.status)}${r.decidedAt?' · '+fmtL(r.decidedAt.slice(0,10)):''}${r.planner&&['ok','af'].includes(r.status)?' · '+esc(r.planner):''}</p>`)).join('')}</div>`:'<p class="empty">Nog geen afgehandelde verzoeken.</p>';
+    else h+=W.length?W.map(r=>card(r,okb(r))).join(''):'<p class="empty">Er ligt niets ter goedkeuring.</p>';
+    h+=`</section>`;
     h+=`<section class="ps"><h3>Nog bij collega's (${O.length})</h3>${O.length?O.map(r=>`<div class="req"><div class="t1"><span class="dot open"></span>${fmtL(r.iso)}</div><div class="t2">${esc(r.from)} → ${esc(toName(r))} · ${reqLine(r)}</div></div>`).join(''):'<p class="empty">Geen open verzoeken.</p>'}</section>`}
   else if(ui.ptab==='dienst')h+=renderDiensten(P,chips,zk);
   else if(ui.ptab==='mw')h+=renderStaff(P,chips);
@@ -1039,7 +1047,7 @@ function saveStaff(){const q=ui.rq,nm=q.name||($('#stname').value||'').trim().re
   D.staff[nm]=s;D.log=D.log||[];bewaren();ui.rq=null;$('#rqmodal').style.display='none';render();toast(q.name?'Opgeslagen.':`${nm} is toegevoegd.`)}
 async function undoLog(k){const l=D&&D.log&&D.log[k];if(!l)return;const x=cellAt(l.name,l.iso);if(!x||!x.p||!same(x.c,l.to)){toast('Dit is daarna nog een keer gewijzigd; pas het zelf aan.');return}
   const old=zetDienst(l.name,l.iso,l.van,'Teruggezet');bewaren();await meldWijziging(l.name,[{name:l.name,iso:l.iso,van:old,to:l.van}],'Teruggezet door de planner');await loadReq();render();toast('Teruggezet.')}
-async function plannerSet(id,status){await Verzoeken.wijzig(id,{status,planner:ui.me,decidedAt:new Date().toISOString()},'wacht');await loadReq();if(status==='ok')await verwerkGoedgekeurd();render();toast(status==='ok'?'Goedgekeurd en in het rooster gezet.':'Afgekeurd.')}
+async function plannerSet(id,status){const pn=((ui.pn||{})[id]||'').trim();await Verzoeken.wijzig(id,{status,planner:ui.me,decidedAt:new Date().toISOString(),...(pn?{pnote:pn}:{})},'wacht');if(ui.pn)delete ui.pn[id];await loadReq();if(status==='ok')await verwerkGoedgekeurd();render();toast(status==='ok'?'Goedgekeurd en in het rooster gezet.':'Afgekeurd.')}
 /* ---------- exporteren naar Excel ---------- */
 // ExcelJS (kleuren en randen) wordt pas geladen als iemand exporteert.
 const EXJS='exceljs.min.js',XLJS='xlsx.full.min.js';
@@ -1196,6 +1204,7 @@ document.addEventListener('click',e=>{const t=e.target;
   const st=t.closest('[data-step]');if(st){ui.day+=+st.dataset.step;render();return}
   const gd=t.closest('[data-goday]');if(gd){ui.day=+gd.dataset.goday;ui.tab='cal';render();scrollTo(0,0);return}
   if(t.closest('#mebtn')){openMe();return}
+  if(t.closest('[data-parch]')){ui.parch=!ui.parch;render();return}
   if(t.closest('#pmode')){ui.pmode=!isPlanner();if(!ui.pmode&&ui.tab==='plan')ui.tab='cal';saveUI();render();toast(ui.pmode?'Plannerrol aan: je kunt diensten vullen en toewijzen':'Plannerrol uit: je schrijft in zoals iedere collega');return}
   if(t.closest('#inbox')){openInbox();return}
   const pv=t.closest('[data-pvs]');if(pv){ui.rq={kind:'vs',id:pv.dataset.pvs,want:'',note:''};$('#rqmodal').style.display='flex';renderReq();return}
@@ -1246,7 +1255,7 @@ document.addEventListener('touchend',e=>{if(!swp)return;const t=e.changedTouches
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){['rqmodal','inmodal','memodal','modal','exmodal'].forEach(id=>$('#'+id).style.display='none');ui.rq=null;return}
   if(ui.tab!=='cal'||/SELECT|INPUT|TEXTAREA/.test(e.target.tagName)||document.querySelector('.modal[style*=flex]'))return;const P=per(ui.pk);if(!P)return;
   if(e.key==='ArrowRight'&&ui.day<P.days.length-1){ui.day++;render()}if(e.key==='ArrowLeft'&&ui.day>0){ui.day--;render()}});
-document.addEventListener('input',e=>{if(e.target.id==='rqnote'&&ui.rq)ui.rq.note=e.target.value});
+document.addEventListener('input',e=>{if(e.target.id==='rqnote'&&ui.rq)ui.rq.note=e.target.value;const pn=e.target.dataset&&e.target.dataset.pn;if(pn){ui.pn=ui.pn||{};ui.pn[pn]=e.target.value}});
 document.addEventListener('change',e=>{const t=e.target;
   if(t.id==='pesel'){ui.pe=t.value;render();return}
   if(t.id==='zkfrom'&&ui.rq&&t.value){ui.rq.from=t.value;renderReq();return}
