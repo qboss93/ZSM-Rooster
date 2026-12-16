@@ -797,7 +797,7 @@ const kaal=h=>{const d=document.createElement('div');d.innerHTML=h;return d.text
 // Wie krijgt hierdoor iets nieuws in de envelop? (zelfde regels als de envelop zelf)
 function pushVoor(r,nieuw){try{const fn=firstName,line=kaal(reqLine(r));
   if(r.kind==='pref')return;
-  if(r.kind==='zkm'||r.kind==='btm'){if(nieuw)PUSH.stuur(PLANNERS,r.kind==='zkm'?'Ziekmelding':'Betermelding',`${r.from} meldt zich ${r.kind==='zkm'?'ziek vanaf':'beter vanaf'} ${fmtL(r.iso)}.`);return}
+  if(r.kind==='zkm'||r.kind==='btm'){if(nieuw)PUSH.stuur(PLANNERS,r.kind==='zkm'?'Ziekmelding':'Betermelding',`${r.from} meldt zich ${r.kind==='zkm'?'ziek vanaf':'beter vanaf'} ${fmtL(r.iso)}${r.kind==='zkm'&&r.n>1?' ('+r.n+' dagen)':''}.`);return}
   if(r.kind==='msg'){if(nieuw)PUSH.stuur(allPeople().filter(x=>['Kern','Generalist'].includes(x.g)).map(x=>x.name),r.titel,r.tekst);return}
   if(r.kind==='oproep'){if(nieuw)PUSH.stuur(r.names||[],'Dienst open',`Er staat een dienst open op ${(r.isos||[]).map(fmtL).join(', ')}. Kun jij inspringen? Kijk in Problemen.`);return}
   if(r.kind==='mut'){if(nieuw)PUSH.stuur([r.from],'Wijziging in je rooster',line);return}
@@ -1459,7 +1459,7 @@ async function applyZiek(name,from,n,by,zelf){const A=ziekDagen({name,from,n}),o
 async function sendZiek(){const q=ui.rq;
   if(q.name===ui.me&&!isPlannerAcct()){const r={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),at:new Date().toISOString(),kind:'zkm',from:ui.me,iso:q.from,n:q.n,pk:keyOf(q.from),status:'ok',to:'planner',declined:[],by:null,note:''};
     await Verzoeken.nieuw(r);markSeen([r.id+':ok']);await loadReq();ui.rq=null;$('#rqmodal').style.display='none';render();toast('Je ziekmelding is doorgegeven. Beterschap!');return}
-  const ch=await applyZiek(q.name,q.from,q.n,ui.me,false);await loadReq();
+  const ch=await applyZiek(q.name,q.from,q.n,ui.me,false);PUSH.stuur(PLANNERS,'Ziekmelding',`${q.name} is ziek gemeld vanaf ${fmtL(q.from)}${q.n>1?' ('+q.n+' dagen)':''} door ${firstName(ui.me)}.`);await loadReq();
   const fut=ch.map(c=>c.iso).filter(d=>d>=today());
   if(fut.length){ui.rq={kind:'fill',items:fut,title:`Open diensten door ziekte van ${firstName(q.name)}`};render();renderReq()}else{ui.rq=null;$('#rqmodal').style.display='none';render()}
   toast(`${firstName(q.name)} is ziek gemeld${ch.length?` (${ch.length} dienst${ch.length>1?'en':''})`:''}.`)}
