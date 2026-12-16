@@ -1306,9 +1306,9 @@ async function saveVak(){const q=ui.rq,A=vakDagen(q),ch=[],c=q.c||'VK';
 function askDelVak(name,van,tot,c){ui.rq={kind:'vakdel',name,van,tot,c};$('#rqmodal').style.display='flex';renderReq()}
 function renderOproep(){const q=ui.rq,{names}=oproepDoel([q.iso]),pr=D&&D.oproep&&D.oproep[q.iso];
   $('#rqbody').innerHTML=`<div class="mhead"><h2 style="font-size:24px">Oproep sturen?</h2><button class="mx" data-close="rqmodal" aria-label="Sluiten">×</button></div>
-   <p class="vkdl"><b>${fmtL(q.iso)}</b></p>
-   ${names.length?`<p class="meta">Deze collega's krijgen een pushmelding en een bericht in de envelop dat ze kunnen inspringen:</p><p>${names.map(n=>esc(n)).join(', ')}</p>`:'<p class="empty">Er is niemand die vrij is en dit tekort kan vullen.</p>'}
-   ${pr?`<p class="meta">Er is al een oproep verstuurd op ${fmtL(pr.slice(0,10))} om ${pr.slice(11,16)}.</p>`:''}
+   <div><p class="vkdl" style="margin:0 0 6px"><b>${fmtL(q.iso)}</b></p>
+   ${names.length?`<p class="meta" style="margin:0 0 4px">Deze collega's krijgen een pushmelding en een bericht in de envelop dat ze kunnen inspringen:</p><p style="margin:0 0 8px">${names.map(n=>esc(n)).join(', ')}</p>`:'<p class="empty">Er is niemand die vrij is en dit tekort kan vullen.</p>'}
+   ${pr?`<p class="meta" style="margin:0 0 8px">Er is al een oproep verstuurd op ${fmtL(pr.slice(0,10))} om ${pr.slice(11,16)}.</p>`:''}</div>
    <div class="tools">${names.length?`<button class="pri" id="oprok">Ja, versturen</button>`:''}<button data-close="rqmodal">Annuleren</button></div>`}
 function renderVakDel(){const q=ui.rq,n=Math.round((new Date(q.tot)-new Date(q.van))/864e5)+1;
   $('#rqbody').innerHTML=`<div class="mhead"><h2 style="font-size:24px">Vakantie verwijderen?</h2><button class="mx" data-close="rqmodal" aria-label="Sluiten">×</button></div>
