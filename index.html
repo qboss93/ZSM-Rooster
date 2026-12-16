@@ -602,10 +602,11 @@ function renderCal(P,chips){
 }
 function renderDay(P,i){
   const d=P.days[i],c=cov(P,i),S=P.S,we=isWE(d);
-  const grp=f=>P.people.filter(p=>p.cells[i]&&f(p,catOf(P,p.cells[i])));
+  const pend=REQ.filter(r=>(r.kind==='ins'||r.kind==='aanbod')&&r.iso===d&&r.status==='wacht'&&r.want).map(r=>({name:r.from,g:grpOf(r.from)||'Kern',cells:{[i]:r.want},ins:r.kind}));
+  const grp=f=>[...P.people,...pend].filter(p=>p.cells[i]&&f(p,catOf(P,p.cells[i])));
   const ord={Kern:0,Schil:1,Generalist:2};
   const pl=isPlanner();
-  const li=arr=>arr.length?`<ul class="names">${arr.sort((a,b)=>ord[a.g]-ord[b.g]).map(p=>{const m=p.marks&&p.marks[i];const inner=`${chip(P,p.cells[i],m)}<span>${p.name===ui.me?'<b>'+esc(p.name)+' (jij)</b>':esc(p.name)} <small>${p.g==='Schil'?'schil'+(p.team?' · '+esc(p.team):''):p.g==='Kern'?'kern':'generalist'}${m==='V'?' · vaste vrije dag':m==='W'?' · vrij weekend':''}</small></span>`;
+  const li=arr=>arr.length?`<ul class="names">${arr.sort((a,b)=>ord[a.g]-ord[b.g]).map(p=>{if(p.ins)return`<li><span class="ins">${chip(P,p.cells[i])}</span><span>${p.name===ui.me?'<b>'+esc(p.name)+' (jij)</b>':esc(p.name)} <small>${p.g==='Kern'?'kern':'generalist'} · ${p.ins==='aanbod'?'aangemeld':'ingeschreven'}</small></span></li>`;const m=p.marks&&p.marks[i];const inner=`${chip(P,p.cells[i],m)}<span>${p.name===ui.me?'<b>'+esc(p.name)+' (jij)</b>':esc(p.name)} <small>${p.g==='Schil'?'schil'+(p.team?' · '+esc(p.team):''):p.g==='Kern'?'kern':'generalist'}${m==='V'?' · vaste vrije dag':m==='W'?' · vrij weekend':''}</small></span>`;
     return`<li>${pl?`<button class="nmb" data-pedit="${esc(p.name)}" data-pi="${i}" aria-label="Dienst van ${esc(p.name)} wijzigen">${inner}<span class="chev" aria-hidden="true">›</span></button>`:inner}</li>`}).join('')}</ul>`:'<p class="empty">Niemand ingeroosterd.</p>';
   // Zelfroosterfase: knop 'Inschrijven' naast een dienst met een tekort, als jij die dienst kunt doen.
   const g=grpOf(ui.me),canIns=ui.me&&g&&phase(P)==='zelf'&&d>=today()&&!(P.people.find(p=>p.name===ui.me)||{cells:[]}).cells[i];
