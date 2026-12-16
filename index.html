@@ -564,7 +564,7 @@ function renderCal(P,chips){
     const mys=my.c?(()=>{const st=styleOf(P,my.c)||['#eee','#000'];return`<span class="myc" style="background-color:${st[0]};color:${st[1]}">${esc(my.c)}</span>`})():'';
     cells+=`<button class="day${P.empty?' leeg':''}${we?' we':''}${d===today()?' today':''}${my.c?' mijn':''}" data-day="${i}" aria-pressed="${i===ui.day}" aria-label="${fmtL(d)}${my.c?', jij hebt '+esc(my.c):''}"><span class="n">${iso2d(d).getUTCDate()}</span>${mys}${P.lab[i]?`<span class="lb">${esc(P.lab[i])}</span>`:''}${pd.has(i)?'<span class="prob"></span>':''}<span class="pills">${pl}</span></button>`}
   return pHead(P,chips,'Kalender')+`<div class="split" style="margin-top:12px"><div><div class="cal">${['ma','di','wo','do','vr','za','zo'].map(x=>`<div class="wd">${x}</div>`).join('')}${cells}</div>
-   ${`<div class="legend">${P.empty?'<span><i class="leeg-l"></i>grijs: nog niet open voor zelfroosteren</span>':''}<span>Streepjes: kern D, kern L, generalist D, generalist L.</span><span><i class="s-ok"></i>precies goed</span><span><i class="s-lo"></i>tekort</span><span><i class="s-max"></i>overbezet</span><span><i style="background:var(--lo);border-radius:50%;width:8px"></i>probleem</span>${me?`<span><i class="mine-l"></i>jouw dienst (${esc(me.name.split(' ')[0])})</span>`:''}</div>`}</div>
+   </div>
    <div class="detail">${renderDay(P,ui.day)}</div></div>`;
 }
 function renderDay(P,i){
