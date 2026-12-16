@@ -1459,7 +1459,7 @@ async function applyZiek(name,from,n,by,zelf){const A=ziekDagen({name,from,n}),o
   const fut=ch.map(c=>c.iso).filter(d=>d>=today());if(fut.length)oproep(fut);return ch}
 async function sendZiek(){const q=ui.rq;
   if(q.name===ui.me&&!isPlannerAcct()){const r={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),at:new Date().toISOString(),kind:'zkm',from:ui.me,iso:q.from,n:q.n,pk:keyOf(q.from),status:'ok',to:'planner',declined:[],by:null,note:''};
-    await Verzoeken.nieuw(r);markSeen([r.id+':ok']);await loadReq();ui.rq=null;$('#rqmodal').style.display='none';render();toast('Je ziekmelding is doorgegeven. Beterschap!');return}
+    await Verzoeken.nieuw(r);markSeen([r.id+':ok']);await loadReq();if(!CLOUD.on)await verwerkGoedgekeurd();ui.rq=null;$('#rqmodal').style.display='none';render();toast('Je ziekmelding is doorgegeven. Beterschap!');return}
   const ch=await applyZiek(q.name,q.from,q.n,ui.me,false);PUSH.stuur(PLANNERS,'Ziekmelding',`${q.name} is ziek gemeld vanaf ${fmtL(q.from)}${q.n>1?' ('+q.n+' dagen)':''} door ${firstName(ui.me)}.`);await loadReq();
   const fut=ch.map(c=>c.iso).filter(d=>d>=today());
   if(fut.length){ui.rq={kind:'fill',items:fut,title:`Open diensten door ziekte van ${firstName(q.name)}`};render();renderReq()}else{ui.rq=null;$('#rqmodal').style.display='none';render()}
@@ -1478,7 +1478,7 @@ async function applyBeter(z,from,by,zelf){const ch=[];
   z.beter=from;z.beterAt=new Date().toISOString();z.beterBy=by;if(addD(from,-1)<z.tot)z.tot=addD(from,-1)<z.van?z.van:addD(from,-1);bewaren();if(ch.length)await meldWijziging(z.name,ch,'Beter gemeld');return ch}
 async function sendBeter(){const q=ui.rq,z=D.ziek.find(x=>x.id===q.id);if(!z)return;
   if(z.name===ui.me&&!isPlannerAcct()){const r={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),at:new Date().toISOString(),kind:'btm',from:ui.me,iso:q.from,zid:z.id,pk:keyOf(q.from),status:'ok',to:'planner',declined:[],by:null,note:''};
-    await Verzoeken.nieuw(r);markSeen([r.id+':ok']);await loadReq();ui.rq=null;$('#rqmodal').style.display='none';render();toast('Je betermelding is doorgegeven.');return}
+    await Verzoeken.nieuw(r);markSeen([r.id+':ok']);await loadReq();if(!CLOUD.on)await verwerkGoedgekeurd();ui.rq=null;$('#rqmodal').style.display='none';render();toast('Je betermelding is doorgegeven.');return}
   await applyBeter(z,q.from,ui.me,false);await loadReq();
   ui.rq=null;$('#rqmodal').style.display='none';render();toast(`${firstName(z.name)} is beter gemeld.`)}
 // Medewerker toevoegen of wijzigen.
