@@ -968,7 +968,7 @@ function renderIns(){const q=ui.rq,box=$('#rqbody'),P=per(q.pk);if(!P)return;
 function renderVs(){const q=ui.rq,box=$('#rqbody'),r=REQ.find(x=>x.id===q.id);if(!r){$('#rqmodal').style.display='none';return}
   const P=pOf(r),i=P.days?P.days.indexOf(r.iso):-1,me=(P.people||[]).find(p=>p.name===r.from)||{name:r.from,g:grpOf(r.from),cells:(P.days||[]).map(()=>''),marks:[]};
   const dsc=c=>(P.codes.find(o=>o.c.toUpperCase()===String(c).toUpperCase())||{}).b||'';
-  const opts=P.codes.map(o=>o.c).filter(c=>!same(c,r.want)&&!same(c,r.fromCode)&&c.toUpperCase()!=='ZK'&&c.toUpperCase()!=='L+GL'&&!(me.g!=='Kern'&&['Generalist D','Generalist L'].includes(catOf(P,c))));
+  const opts=P.codes.map(o=>o.c).filter(c=>!same(c,r.want)&&(!same(c,r.fromCode)||c.toUpperCase()==='V')&&c.toUpperCase()!=='ZK'&&c.toUpperCase()!=='L+GL'&&!(me.g!=='Kern'&&['Generalist D','Generalist L'].includes(catOf(P,c))));
   let h=`<div><h2 style="font-size:24px">Voorstel · ${fmtL(r.iso)}</h2><div class="drow"><span class="dl">${esc(firstName(r.from))} wil:</span>${chip(P,r.want)}<span class="meta">${esc(dsc(r.want))}</span></div>
     <div class="drow"><span class="dl">Jouw voorstel:</span>${q.want?`${chip(P,q.want)}<span class="meta">${esc(dsc(q.want))}</span>`:'<span class="meta">kies hieronder</span>'}</div>
     <div class="pick" role="radiogroup" aria-label="Voorstel">${opts.map(c=>`<button class="pk" role="radio" data-want="${esc(c)}" aria-checked="${same(q.want,c)&&!!q.want}" title="${esc(dsc(c))}">${chip(P,c)}</button>`).join('')}</div></div>`;
