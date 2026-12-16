@@ -882,6 +882,7 @@ function candsFor(P,me,i,want,type){if(type==='over'||type==='ruil')return candi
   return[...ruil,...over].sort((a,b)=>a.score-b.score||a.sal-b.sal||a.q.name.localeCompare(b.q.name))}
 // Gekleurd blokje; leeg = 'vrij'.
 const vchip=(P,c)=>c?chip(P,c):'<span class="chip leegc">vrij</span>';
+const vrijV=c=>String(c||'').toUpperCase()==='V';
 // Visuele weergave van een wijziging: per persoon oud blokje → nieuw blokje.
 const flow=(P,rows)=>`<div class="flow">${rows.map(([w,a,b])=>`<div class="fr"><span class="fw">${esc(w)}</span>${vchip(P,a)}<span class="arr" aria-label="wordt">→</span>${vchip(P,b)}</div>`).join('')}</div>`;
 const pOf=r=>per(r.pk)||{codes:DEFCODES};
@@ -926,7 +927,7 @@ async function sendAfst(){const q=ui.rq,P=per(q.pk),iso=P.days[q.i],me=P.people.
 // Collega B gaat akkoord en kiest zelf een andere dienst voor die dag.
 function renderAfAcc(){const q=ui.rq,box=$('#rqbody'),r=REQ.find(x=>x.id===q.id);if(!r){$('#rqmodal').style.display='none';return}const P=pOf(r),i=P.days.indexOf(r.iso);
   const me=P.people.find(p=>p.name===ui.me)||{name:ui.me,g:grpOf(ui.me),cells:P.days.map(()=>'')},dsc=c=>c?descOf(P,c):'Vrij';
-  const opts=['',...P.codes.map(o=>o.c).filter(c=>!same(c,r.bCode)&&(isPlanner()||c.toUpperCase()!=='IBT')&&c.toUpperCase()!=='ZK'&&c.toUpperCase()!=='L+GL'&&!(me.g!=='Kern'&&['Generalist D','Generalist L'].includes(catOf(P,c))))];
+  const opts=['',...P.codes.map(o=>o.c).filter(c=>!vrijV(c)&&!same(c,r.bCode)&&(isPlanner()||c.toUpperCase()!=='IBT')&&c.toUpperCase()!=='ZK'&&c.toUpperCase()!=='L+GL'&&!(me.g!=='Kern'&&['Generalist D','Generalist L'].includes(catOf(P,c))))];
   let h=`<div class="mhead"><div><h2 style="font-size:24px">Dienst afstaan</h2><div class="meta">${fmtL(r.iso)} · ${esc(firstName(r.from))} krijgt jouw ${chip(P,r.bCode)}</div></div><button class="mx" data-close="rqmodal" aria-label="Sluiten">×</button></div>
     <p class="meta" style="margin:0 0 6px">Wat wil jij die dag doen?</p><div class="pick" role="radiogroup" aria-label="Jouw nieuwe dienst">${opts.map(c=>`<button class="pk" role="radio" data-want="${esc(c)}" aria-checked="${q.want!=null&&q.want===c}" title="${esc(dsc(c))}">${vchip(P,c)}</button>`).join('')}</div>`;
   if(q.want!=null){h+=flow(P,[['Jij',r.bCode,q.want],[firstName(r.from),r.fromCode,r.want]]);
@@ -967,12 +968,12 @@ function renderIns(){const q=ui.rq,box=$('#rqbody'),P=per(q.pk);if(!P)return;
 // Planner: een andere dienst voorstellen bij een inschrijving met conflict.
 function renderVs(){const q=ui.rq,box=$('#rqbody'),r=REQ.find(x=>x.id===q.id);if(!r){$('#rqmodal').style.display='none';return}
   const P=pOf(r),i=P.days?P.days.indexOf(r.iso):-1,me=(P.people||[]).find(p=>p.name===r.from)||{name:r.from,g:grpOf(r.from),cells:(P.days||[]).map(()=>''),marks:[]};
-  const dsc=c=>(P.codes.find(o=>o.c.toUpperCase()===String(c).toUpperCase())||{}).b||'';
+  const dsc=c=>(P.codes.find(o=>o.c.toUpperCase()===String(c).toUpperCase())||{}).b||'',vc=c=>vrijV(c)?vchip(P,''):chip(P,c);
   const opts=P.codes.map(o=>o.c).filter(c=>!same(c,r.want)&&(!same(c,r.fromCode)||c.toUpperCase()==='V')&&c.toUpperCase()!=='ZK'&&c.toUpperCase()!=='L+GL'&&!(me.g!=='Kern'&&['Generalist D','Generalist L'].includes(catOf(P,c))));
   let h=`<div><h2 style="font-size:24px">Voorstel · ${fmtL(r.iso)}</h2><div class="drow"><span class="dl">${esc(firstName(r.from))} wil:</span>${chip(P,r.want)}<span class="meta">${esc(dsc(r.want))}</span></div>
-    <div class="drow"><span class="dl">Jouw voorstel:</span>${q.want?`${chip(P,q.want)}<span class="meta">${esc(dsc(q.want))}</span>`:'<span class="meta">kies hieronder</span>'}</div>
-    <div class="pick" role="radiogroup" aria-label="Voorstel">${opts.map(c=>`<button class="pk" role="radio" data-want="${esc(c)}" aria-checked="${same(q.want,c)&&!!q.want}" title="${esc(dsc(c))}">${chip(P,c)}</button>`).join('')}</div></div>`;
-  if(q.want){h+=flow(P,[[r.from,r.fromCode,q.want]]);if(i>=0){const o=occ(P,i,me,q.want);if(o)h+=o.full?`<div class="warnbox">Ook deze dienst is al voldoende bezet (${o.have+o.pend.length} van ${o.need}).</div>`:`<div class="adv">Er is nog plek: ${o.have+o.pend.length} van ${o.need} bezet.</div>`}
+    <div class="drow"><span class="dl">Jouw voorstel:</span>${q.want?`${vc(q.want)}<span class="meta">${esc(vrijV(q.want)?'Vrij':dsc(q.want))}</span>`:'<span class="meta">kies hieronder</span>'}</div>
+    <div class="pick" role="radiogroup" aria-label="Voorstel">${opts.map(c=>`<button class="pk" role="radio" data-want="${esc(c)}" aria-checked="${same(q.want,c)&&!!q.want}" title="${esc(vrijV(c)?'Vrij':dsc(c))}">${vc(c)}</button>`).join('')}</div></div>`;
+  if(q.want){h+=flow(P,[[r.from,vrijV(r.fromCode)?'':r.fromCode,vrijV(q.want)?'':q.want]]);if(i>=0){const o=occ(P,i,me,q.want);if(o)h+=o.full?`<div class="warnbox">Ook deze dienst is al voldoende bezet (${o.have+o.pend.length} van ${o.need}).</div>`:`<div class="adv">Er is nog plek: ${o.have+o.pend.length} van ${o.need} bezet.</div>`}
     h+=`<label class="fld">Toelichting (mag leeg)<textarea id="rqnote" maxlength="300" placeholder="Bijvoorbeeld: de L is al vol, kun je de D doen?">${esc(q.note)}</textarea></label>`}
   h+=`<div class="tools"><button class="pri" id="vssend" ${q.want?'':'disabled'}>Voorstel versturen</button><button data-close="rqmodal">Annuleren</button></div><p class="info">${esc(firstName(r.from))} krijgt het voorstel in de envelop. Accepteert ${esc(firstName(r.from))} het, dan is het meteen goedgekeurd.</p>`;
   box.innerHTML=h}
