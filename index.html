@@ -1025,7 +1025,16 @@ function logItems(){const L=[],fn=firstName,tm=x=>x?`${fmtD(x.slice(0,10))} ${ne
       else if(e.dec){t=`${esc(w)} kan het verzoek van ${esc(fn(r.from))} niet overnemen`;c='nee'}
       if(t)L.push({id:r.id+'@'+(j+1),at:e.at,who:w,t,x:det(r),c})})});
   // Roosterwijzigingen; meerdere dagen in één keer (zoals ziek) worden één regel.
-  const lg=(D&&D.log||[]).map((l,k)=>({...l,k})).filter(l=>!AUTO_WHY.includes(l.why)),grp=[];
+  // Ziek- en betermeldingen (ook zonder diensten in die dagen); de bijbehorende roosterwijzigingen komen in de details.
+  const ZW=['Ziekmelding','Beter gemeld'],LOG=(D&&D.log)||[];
+  ((D&&D.ziek)||[]).forEach(z=>{const P=per((list_find(z.van)||{}).key)||{codes:DEFCODES},t0=z.tot0||z.tot;
+    const zl=LOG.filter(l=>l.name===z.name&&l.why==='Ziekmelding'&&l.iso>=z.van&&l.iso<=t0);
+    L.push({id:'zk'+z.id,at:z.at,who:z.by,t:`${esc(z.by||'Planner')} meldt ${esc(z.name)} ziek vanaf ${fmtL(z.van)}${t0!==z.van?` (gemeld t/m ${fmtL(t0)})`:''}`,
+      x:zl.length?`<div class="eff">${flow(P,zl.map(l=>[fmtL(l.iso),l.van,l.to]))}</div>`:'<p class="meta" style="margin:0">Geen diensten in deze dagen, er is niets in het rooster veranderd.</p>',c:'nee'});
+    if(z.beter){const bl=LOG.filter(l=>l.name===z.name&&l.why==='Beter gemeld'&&l.iso>=z.beter&&l.iso<=t0),at=z.beterAt||(bl[0]&&bl[0].at)||z.at,by=z.beterBy||(bl[0]&&bl[0].by)||'Planner';
+      L.push({id:'bt'+z.id,at,who:by,t:`${esc(by)} meldt ${esc(z.name)} beter vanaf ${fmtL(z.beter)}`,
+        x:bl.length?`<div class="eff">${flow(P,bl.map(l=>[fmtL(l.iso),l.van,l.to]))}</div>`:'<p class="meta" style="margin:0">Er stonden vanaf die dag geen ziektedagen meer, het rooster is niet veranderd.</p>',c:'ok'})}});
+  const lg=LOG.map((l,k)=>({...l,k})).filter(l=>!AUTO_WHY.includes(l.why)&&!(ZW.includes(l.why)&&((D&&D.ziek)||[]).some(z=>z.name===l.name))),grp=[];
   lg.forEach(l=>{const g=grp[grp.length-1];if(g&&g.by===l.by&&g.name===l.name&&g.why===l.why&&Math.abs(new Date(l.at)-new Date(g.at))<10000)g.ls.push(l);else grp.push({...l,ls:[l]})});
   grp.forEach(g=>{const n=g.ls.length,P=per((list_find(g.iso)||{}).key)||{codes:DEFCODES};
     const t=g.why==='Ziekmelding'?`${esc(g.by)} meldt ${esc(g.name)} ziek${n>1?` (${n} dagen)`:''} vanaf ${fmtL(g.iso)}`:g.why==='Beter gemeld'?`${esc(g.by)} meldt ${esc(g.name)} beter vanaf ${fmtL(g.iso)}`:`${esc(g.by||'Planner')} zet ${esc(g.name)}${n>1?` (${n} dagen)`:''} op ${esc(g.to||'leeg')} ${n>1?'vanaf':'op'} ${fmtL(g.iso)}`;
@@ -1200,7 +1209,7 @@ function renderZiek(){const q=ui.rq,box=$('#rqbody'),A=ziekDagen(q),last=addD(q.
   box.innerHTML=h}
 async function sendZiek(){const q=ui.rq,A=ziekDagen(q);const orig={},ch=[];
   A.forEach(a=>{const old=zetDienst(q.name,a.iso,'ZK','Ziekmelding');if(old!=null){orig[a.iso]=old;ch.push({name:q.name,iso:a.iso,van:old,to:'ZK'})}});
-  D.ziek=D.ziek||[];D.ziek.push({id:'z'+Date.now().toString(36),name:q.name,van:q.from,tot:addD(q.from,q.n-1),at:new Date().toISOString(),by:ui.me,orig,beter:null});bewaren();
+  D.ziek=D.ziek||[];D.ziek.push({id:'z'+Date.now().toString(36),name:q.name,van:q.from,tot:addD(q.from,q.n-1),tot0:addD(q.from,q.n-1),at:new Date().toISOString(),by:ui.me,orig,beter:null});bewaren();
   if(ch.length)await meldWijziging(q.name,ch,'Ziekmelding');await loadReq();
   const fut=ch.map(c=>c.iso).filter(d=>d>=today());
   if(fut.length){ui.rq={kind:'fill',items:fut,title:`Open diensten door ziekte van ${firstName(q.name)}`};render();renderReq()}else{ui.rq=null;$('#rqmodal').style.display='none';render()}
@@ -1216,7 +1225,7 @@ function renderBeter(){const q=ui.rq,box=$('#rqbody'),z=((D&&D.ziek)||[]).find(x
   h+=`<div class="tools"><button class="pri" id="btsend">Beter melden</button><button data-close="rqmodal">Annuleren</button></div>`;box.innerHTML=h}
 async function sendBeter(){const q=ui.rq,z=D.ziek.find(x=>x.id===q.id);if(!z)return;const ch=[];
   beterPlan(z,q.from).forEach(b=>{const old=zetDienst(z.name,b.iso,b.to,'Beter gemeld');if(old!=null)ch.push({name:z.name,iso:b.iso,van:old,to:b.to})});
-  z.beter=q.from;if(addD(q.from,-1)<z.tot)z.tot=addD(q.from,-1)<z.van?z.van:addD(q.from,-1);bewaren();await meldWijziging(z.name,ch,'Beter gemeld');await loadReq();
+  z.beter=q.from;z.beterAt=new Date().toISOString();z.beterBy=ui.me;if(addD(q.from,-1)<z.tot)z.tot=addD(q.from,-1)<z.van?z.van:addD(q.from,-1);bewaren();await meldWijziging(z.name,ch,'Beter gemeld');await loadReq();
   ui.rq=null;$('#rqmodal').style.display='none';render();toast(`${firstName(z.name)} is beter gemeld.`)}
 // Medewerker toevoegen of wijzigen.
 function openStaff(name){const P=per(ui.pk),p=name&&P.people.find(x=>x.name===name),s=staffOf()[name]||{};
