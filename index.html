@@ -645,6 +645,7 @@ function renderInst(){const st=ui.rq.push||'?';
   $('#rqbody').innerHTML=`<div class="mhead"><h2 style="font-size:24px">Instellingen</h2><button class="mx" data-close="rqmodal" aria-label="Sluiten">×</button></div><div class="mmenu inst">
    <div class="instrow"><div><b>Pushmeldingen</b><div class="meta">${esc(pt)}</div></div>${st==='aan'||st==='uit'?`<button class="sw" role="switch" id="pushsw" aria-checked="${st==='aan'}" aria-label="Pushmeldingen"><span></span></button>`:''}</div>
    ${CLOUD.on?`<button id="mmpw"><span>Wachtwoord wijzigen</span><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></button>`:''}</div>
+   ${st==='aan'?`<div class="tools" style="margin-top:12px"><button class="sm" id="pushtest">Stuur een testmelding</button></div>`:''}
    <p class="meta" style="margin-top:12px">Met pushmeldingen krijg je een melding op dit apparaat zodra er iets nieuws in je envelop staat.</p>`;
   if(st==='?')PUSH.status().then(x=>{if(ui.rq&&ui.rq.kind==='inst'){ui.rq.push=x;renderInst()}})}
 const nameOpts=(all,sel)=>{const opt=g=>{const ns=all.filter(a=>a.g===g).map(a=>a.name).sort();return ns.length?`<optgroup label="${g==='Kern'?'Vaste kern':g}">${ns.map(n=>`<option ${n===sel?'selected':''}>${esc(n)}</option>`).join('')}</optgroup>`:''};return opt('Kern')+opt('Generalist')+opt('Schil')};
@@ -740,6 +741,11 @@ const PUSH={
       if(error){console.error(error);await s.unsubscribe().catch(()=>{});toast('Opslaan lukte niet. Probeer het later opnieuw.');return'uit'}
       toast('Pushmeldingen staan aan op dit apparaat.');return'aan'}catch(e){console.error(e);toast('Pushmeldingen aanzetten lukte niet: '+(e.message||e));return'uit'}},
   async uit(){try{const r=await this.reg(),s=r&&await r.pushManager.getSubscription();if(s){await sb.from('push_abonnementen').delete().eq('endpoint',s.endpoint);await s.unsubscribe()}toast('Pushmeldingen staan uit op dit apparaat.');return'uit'}catch(e){console.error(e);return'aan'}},
+  // Testmelding naar je eigen apparaten, met een duidelijke foutmelding als er iets niet klopt.
+  async test(){toast('Testmelding wordt verstuurd…');try{const{data,error}=await sb.functions.invoke('stuur-push',{body:{test:true,titel:'Testmelding',tekst:'Pushmeldingen werken op dit apparaat.'}});
+      if(error){let m=error.message;try{const j=await error.context.json();if(j&&j.fout)m=j.fout;else if(j&&j.message)m=j.message}catch(e){}toast('Testmelding mislukt: '+m);return}
+      toast(data&&data.verstuurd?`Testmelding verstuurd naar ${data.verstuurd} apparaat${data.verstuurd>1?'en':''}.`:`Geen melding verstuurd${data&&data.fouten&&data.fouten.length?' (fout '+data.fouten.join(', ')+')':': geen apparaat gevonden'}.`)}
+    catch(e){toast('Testmelding mislukt: '+(e.message||e))}},
   // Stuur een melding naar collega's (de server zoekt hun apparaten op).
   stuur(namen,titel,tekst){namen=[...new Set(namen.filter(n=>n&&n!==ui.me))];if(!CLOUD.on||!CLOUD.lid||!namen.length)return;
     sb.functions.invoke('stuur-push',{body:{namen,titel,tekst}}).catch(e=>console.warn('push',e))}
@@ -1556,6 +1562,7 @@ document.addEventListener('click',e=>{const t=e.target;
   if(t.closest('#mmov')){$('#memodal').style.display='none';ui.rq={kind:'mijn'};$('#rqmodal').style.display='flex';renderReq();return}
   if(t.closest('#mmset')){$('#memodal').style.display='none';ui.rq={kind:'inst'};$('#rqmodal').style.display='flex';renderReq();return}
   if(t.closest('#mmpw')){$('#memodal').style.display='none';$('#rqmodal').style.display='none';ui.rq=null;cloudLogin('pw');return}
+  if(t.closest('#pushtest')){PUSH.test();return}
   if(t.closest('#pushsw')){const aan=ui.rq.push==='aan';ui.rq.push='bezig';renderInst();(aan?PUSH.uit():PUSH.aan()).then(x=>{if(ui.rq&&ui.rq.kind==='inst'){ui.rq.push=x;renderInst()}});return}
   if(t.closest('#lgcloud')){cloudSubmit();return}
   if(t.closest('#lgcancel')){$('#login').hidden=true;return}
