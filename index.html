@@ -696,7 +696,7 @@ function advice(P,me,i){
       if(gen){if(cv.gD<S.gD&&cat!=='Dagdienst')alt.push('D');if(cv.gL<S.gL&&cat!=='Late dienst')alt.push('L')}
       const w=alt[0]||'NV',dn=alt.length?alt.map(x=>'<b>'+x+'</b>').join(' of '):'bijvoorbeeld <b>NV</b>';
       return`<button class="adv advb" data-advshift="${i}" data-advw="${esc(w)}"><b>Jij kunt dit oplossen.</b> Je ${esc(c)} is overbezet (${ob}). Als je die ruilt voor ${dn}, is de overbezetting opgelost. <span class="cta">Tik om een wijziging aan te vragen ›</span></button>`}}
-  if(!free&&!nvf)return'';if(prefOf(me,P.days[i])==='kan')return'';
+  if(!free&&!nvf)return'';
   const cv=cov(P,i),S=P.S,need=[];
   if(p.g!=='Generalist'){if(cv.kD<S.dD)need.push('D');if(cv.kL<S.dL)need.push('L')}
   if(p.g==='Kern'){if(cv.gD<S.gD)need.push('GIS-D');if(cv.gL<S.gL)need.push('GIS-L')}
@@ -1000,7 +1000,7 @@ function renderIns(){const q=ui.rq,box=$('#rqbody'),P=per(q.pk);if(!P)return;
   const opts=aan?needOf(P,ui.me,i):P.codes.map(o=>o.c).filter(c=>(q.only!=='extra'||catOf(P,c)==='Telt als dienst')&&!same(c,cur)&&(isPlanner()||c.toUpperCase()!=='IBT')&&c.toUpperCase()!=='ZK'&&c.toUpperCase()!=='L+GL'&&!(me.g!=='Kern'&&['Generalist D','Generalist L'].includes(catOf(P,c))));
   h+=`<div class="drow"><span class="dl">${aan?'Open dienst:':'Gewenste dienst:'}</span>${q.want?`${chip(P,q.want)}<span class="meta">${esc(dsc(q.want))}</span>`:`<span class="meta">${aan&&opts.length>1?'kies op welke dienst':'kies hieronder'}</span>`}</div>
     ${opts.length>1||!aan?`<div class="pick" role="radiogroup" aria-label="Dienst">${opts.map(c=>`<button class="pk" role="radio" data-want="${esc(c)}" aria-checked="${same(q.want,c)&&!!q.want}" title="${esc(dsc(c))}">${chip(P,c)}</button>`).join('')}</div>`:''}</div>`;
-  if(!aan&&phase(P)==='zelf'){const pf=prefOf(ui.me,iso);h+=`<div class="fld">Jouw voorkeur voor deze dag <span class="meta">(de planner houdt er rekening mee)</span><div class="seg">${[['','Geen'],['liever','Liever niet'],['kan','Kan niet']].map(([k,t])=>`<button data-pref="${k}" aria-pressed="${pf===k}">${t}</button>`).join('')}</div></div>`}
+  if(!aan&&phase(P)==='zelf'){const pf=prefOf(ui.me,iso);h+=`<div class="fld">Jouw voorkeur voor deze dag <span class="meta">(de planner houdt er rekening mee)</span><div class="seg">${[['','Geen'],['liever','Liever niet']].map(([k,t])=>`<button data-pref="${k}" aria-pressed="${pf===k}">${t}</button>`).join('')}</div></div>`}
   REQ.filter(r=>r.kind==='afst'&&r.iso===iso&&r.status==='open'&&(r.to===ui.me||r.from===ui.me)).forEach(r=>{h+=`<p class="afnote"><span class="dot roze"></span>${r.to===ui.me?`${esc(firstName(r.from))} vraagt om jouw ${esc(r.bCode)}. Reageren doe je in Berichten.`:`Je hebt ${esc(firstName(r.to))} om ${esc(r.want)} gevraagd. Wacht op antwoord.`}</p>`});
   if(ex)h+=`<div class="req"><div class="t1"><span class="dot wacht"></span>Je ${aan?'bood je aan':'schreef je in'} voor ${esc(ex.want)}</div><div class="t2">Dit ligt bij de planner. Kies je hieronder iets anders, dan vervangt dat je ${aan?'aanmelding':'inschrijving'}.</div><div class="tools"><button data-cancel="${esc(ex.id)}">${aan?'Aanmelding':'Inschrijving'} intrekken</button></div></div>`;
   if(q.want){h+=flow(P,[['Jij',cur,q.want]]);const o=occ(P,i,me,q.want);
@@ -1348,7 +1348,7 @@ function fillCands(P,i,sl){const iso=P.days[i],cv=cov(P,i),out=[];
     if(!free&&!flex&&!schuif)continue;
     const off=REQ.find(r=>(r.kind==='aanbod'||r.kind==='ins')&&r.from===q.name&&r.iso===iso&&ACTIEF.includes(r.status));
     if(off){why.push('heeft zich aangeboden');score-=10}
-    const pf=prefOf(q.name,iso);if(pf==='kan'){why.push('kan niet');score+=50}else if(pf==='liever'){why.push('liever niet');score+=4}
+    const pf=prefOf(q.name,iso);if(pf==='liever'){why.push('liever niet');score+=4}
     if(schuif){why.push(`schuift van ${qc}, die blijft genoeg bezet`);score+=1}else if(flex){why.push(`heeft ${qc}, die vervalt`)}else why.push('vrij');
     const sim={...q,cells:q.cells.slice()};sim.cells[i]=get;const h0=hours(P,q),h1=hours(P,sim),dh=h1.uren-h0.uren;
     if(dh){why.push(`${fmtS(dh)} uur`);if(h1.saldo!=null){why.push(`komt op ${fmtS(h1.saldo)} t.o.v. contract`);score+=h0.saldo<0?1:3}else score+=2}else why.push('geen extra uren');
@@ -1420,16 +1420,16 @@ function renderZiek(){const q=ui.rq,box=$('#rqbody'),A=ziekDagen(q),last=addD(q.
   h+=`<div class="tools"><button class="pri zkb2" id="zksend">Ziek melden</button><button data-close="rqmodal">Annuleren</button></div><p class="info">${q.name===ui.me&&!isPlannerAcct()?'De planner krijgt je ziekmelding meteen. Je diensten worden ZK en collega\'s die kunnen inspringen krijgen een oproep.':'Daarna zie je meteen wie de open diensten kan doen. Ze staan ook in Problemen, zodat collega\'s zich kunnen aanbieden.'}</p>`;
   box.innerHTML=h}
 const keyOf=iso=>{const p=list().find(p=>p.van<=iso&&iso<=p.tot);return p?p.key:''};
-// Voorkeur in de zelfroosterfase: 'liever' (liever niet) of 'kan' (kan niet), per medewerker per dag.
-const prefOf=(name,iso)=>{const r=REQ.find(r=>r.kind==='pref'&&r.from===name&&r.iso===iso&&r.status==='info');return r?r.pref:''};
-const PREFTXT={liever:'liever niet',kan:'kan niet'};
+// Voorkeur in de zelfroosterfase: 'liever' (liever niet), per medewerker per dag.
+const prefOf=(name,iso)=>{const r=REQ.find(r=>r.kind==='pref'&&r.from===name&&r.iso===iso&&r.status==='info');return r&&r.pref==='liever'?'liever':''};
+const PREFTXT={liever:'liever niet'};
 async function setPref(iso,pref){const r=REQ.find(r=>r.kind==='pref'&&r.from===ui.me&&r.iso===iso);
   if(r)await Verzoeken.wijzig(r.id,{pref,status:pref?'info':'weg'});else if(pref)await Verzoeken.nieuw({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),at:new Date().toISOString(),kind:'pref',from:ui.me,iso,pk:keyOf(iso),pref,status:'info',to:'planner',declined:[],by:null,note:''});
   await loadReq();render();if(ui.rq)renderReq()}
 // Oproep: collega's die die dag vrij zijn (of NV/FLEX hebben) en het tekort kunnen vullen, krijgen een pushmelding en een bericht.
 async function oproep(isos,door){const names=new Set(),dagen=[];
   for(const iso of isos){if(iso<today())continue;const k=keyOf(iso),P=k&&per(k);if(!P||P.empty)continue;const i=P.days.indexOf(iso);let any=false;
-    for(const p of P.people){if(!['Kern','Generalist'].includes(p.g)||prefOf(p.name,iso)==='kan')continue;if(advice(P,p.name,i)){names.add(p.name);any=true}}if(any)dagen.push(iso)}
+    for(const p of P.people){if(!['Kern','Generalist'].includes(p.g))continue;if(advice(P,p.name,i)){names.add(p.name);any=true}}if(any)dagen.push(iso)}
   if(!names.size)return 0;const r={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),at:new Date().toISOString(),kind:'oproep',from:door||ui.me,iso:dagen[0],isos:dagen,names:[...names],pk:keyOf(dagen[0]),status:'info',to:'*',declined:[],by:null,note:''};
   await Verzoeken.nieuw(r);D.oproep=D.oproep||{};dagen.forEach(d=>D.oproep[d]=r.at);bewaren();return names.size}
 const msgsForMe=()=>REQ.filter(r=>r.status==='info'&&((r.kind==='msg'&&r.from!==ui.me)||(r.kind==='oproep'&&(r.names||[]).includes(ui.me)&&(r.isos||[]).some(d=>d>=today())))&&r.at>=addD(today(),-30)).sort((a,b)=>a.at<b.at?1:-1);
