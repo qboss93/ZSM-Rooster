@@ -1195,16 +1195,16 @@ function renderZiek(){const q=ui.rq,box=$('#rqbody'),A=ziekDagen(q),last=addD(q.
    <div class="zkf"><label class="fld">Eerste ziektedag<input type="date" id="zkfrom" value="${q.from}"></label><label class="fld">Aantal dagen<input type="number" id="zkn" min="1" max="120" inputmode="numeric" value="${q.n}"></label></div>
    <div class="seg" aria-label="Snel kiezen">${[1,2,3,5,7,14,28].map(n=>`<button data-zkn="${n}" aria-pressed="${q.n===n}">${n}</button>`).join('')}</div>
    <p class="meta" style="margin:0">Van ${fmtL(q.from)} t/m ${fmtL(last)}. Diensten worden ZK (ziek, telt als de uren van de dienst). Vrije dagen en verlof blijven staan.</p>`;
-  h+=A.length?`<div class="eff"><b>${A.length} dienst${A.length>1?'en':''} komen open te staan</b>${flow(A[0].P,A.map(a=>[fmtL(a.iso),a.c,'ZK']))}</div>`:'<p class="empty">In deze dagen heeft '+esc(firstName(q.name))+' geen diensten.</p>';
-  h+=`<div class="tools"><button class="pri zkb2" id="zksend" ${A.length?'':'disabled'}>Ziek melden</button><button data-close="rqmodal">Annuleren</button></div><p class="info">Daarna zie je meteen wie de open diensten kan doen. Ze staan ook in Problemen, zodat collega's zich kunnen aanbieden.</p>`;
+  h+=A.length?`<div class="eff"><b>${A.length} dienst${A.length>1?'en':''} komen open te staan</b>${flow(A[0].P,A.map(a=>[fmtL(a.iso),a.c,'ZK']))}</div>`:'<p class="empty">In deze dagen heeft '+esc(firstName(q.name))+' geen diensten. De ziekmelding wordt wel vastgelegd.</p>';
+  h+=`<div class="tools"><button class="pri zkb2" id="zksend">Ziek melden</button><button data-close="rqmodal">Annuleren</button></div><p class="info">Daarna zie je meteen wie de open diensten kan doen. Ze staan ook in Problemen, zodat collega's zich kunnen aanbieden.</p>`;
   box.innerHTML=h}
-async function sendZiek(){const q=ui.rq,A=ziekDagen(q);if(!A.length)return;const orig={},ch=[];
+async function sendZiek(){const q=ui.rq,A=ziekDagen(q);const orig={},ch=[];
   A.forEach(a=>{const old=zetDienst(q.name,a.iso,'ZK','Ziekmelding');if(old!=null){orig[a.iso]=old;ch.push({name:q.name,iso:a.iso,van:old,to:'ZK'})}});
   D.ziek=D.ziek||[];D.ziek.push({id:'z'+Date.now().toString(36),name:q.name,van:q.from,tot:addD(q.from,q.n-1),at:new Date().toISOString(),by:ui.me,orig,beter:null});bewaren();
-  await meldWijziging(q.name,ch,'Ziekmelding');await loadReq();
+  if(ch.length)await meldWijziging(q.name,ch,'Ziekmelding');await loadReq();
   const fut=ch.map(c=>c.iso).filter(d=>d>=today());
   if(fut.length){ui.rq={kind:'fill',items:fut,title:`Open diensten door ziekte van ${firstName(q.name)}`};render();renderReq()}else{ui.rq=null;$('#rqmodal').style.display='none';render()}
-  toast(`${firstName(q.name)} is ziek gemeld (${ch.length} dienst${ch.length>1?'en':''}).`)}
+  toast(`${firstName(q.name)} is ziek gemeld${ch.length?` (${ch.length} dienst${ch.length>1?'en':''})`:''}.`)}
 // Beter melden: vanaf de gekozen dag gaat ZK terug naar de oude dienst als die nog open is, anders wordt de dag vrij.
 function openBeter(id){const z=((D&&D.ziek)||[]).find(x=>x.id===id);if(!z)return;ui.rq={kind:'beter',id,from:today()<z.van?z.van:today()};$('#rqmodal').style.display='flex';renderReq()}
 function beterPlan(z,from){return Object.entries(z.orig).filter(([iso])=>iso>=from).sort().map(([iso,o])=>{const x=cellAt(z.name,iso);if(!x||!x.p||String(x.c).toUpperCase()!=='ZK')return null;
