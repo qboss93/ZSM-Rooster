@@ -1036,7 +1036,7 @@ function openShift(i,w){ui.rq={pk:ui.pk,i,want:w||'',mode:w?'planner':'een',to:'
 function renderReq(){const q=ui.rq,box=$('#rqbody');if(!q){$('#rqmodal').style.display='none';return}
   if(q.kind==='ins'||q.kind==='aanbod')return renderIns();if(q.kind==='afst')return renderAfst();if(q.kind==='afacc')return renderAfAcc();
   if(q.kind==='vs')return renderVs();if(q.kind==='msg')return renderMsg();if(q.kind==='abo')return renderAbo();
-  if(q.kind==='pe')return renderPe();if(q.kind==='fill')return renderFill();if(q.kind==='ziek')return renderZiek();if(q.kind==='beter')return renderBeter();if(q.kind==='staff')return renderStaffPop();if(q.kind==='vak')return renderVak();if(q.kind==='vakdel')return renderVakDel();if(q.kind==='mijn')return renderMijn();if(q.kind==='inst')return renderInst();
+  if(q.kind==='pe')return renderPe();if(q.kind==='fill')return renderFill();if(q.kind==='ziek')return renderZiek();if(q.kind==='beter')return renderBeter();if(q.kind==='staff')return renderStaffPop();if(q.kind==='vak')return renderVak();if(q.kind==='vakdel')return renderVakDel();if(q.kind==='opr')return renderOproep();if(q.kind==='mijn')return renderMijn();if(q.kind==='inst')return renderInst();
   const P=per(q.pk),me=P&&P.people.find(p=>p.name===ui.me);if(!me){$('#rqmodal').style.display='none';return}
   const i=q.i,iso=P.days[i],myc=me.cells[i]||'',dsc=c=>(P.codes.find(o=>o.c.toUpperCase()===String(c).toUpperCase())||{}).b||'';
   let h=`<div><h2 style="font-size:24px">${fmtL(iso)}</h2><div class="drow"><span class="dl">Jouw dienst:</span>${vchip(P,myc)}<span class="meta">${esc(dsc(myc))}</span></div>`;
@@ -1304,6 +1304,12 @@ async function saveVak(){const q=ui.rq,A=vakDagen(q),ch=[],c=q.c||'VK';
   A.forEach(a=>{const old=zetDienst(q.name,a.iso,c,q.orig?'Vakantie aangepast':'Vakantie');if(old!=null&&!same(old,c))ch.push({name:q.name,iso:a.iso,van:old,to:c})});
   if(!ch.length){toast('Er is niets veranderd.');return}bewaren();await meldWijziging(q.name,ch,`${q.orig?'Vakantie aangepast: ':'Vakantie '}${fmtL(q.van)}${q.tot!==q.van?' t/m '+fmtL(q.tot):''}`);await loadReq();ui.vko=ui.vko||{};ui.vko[q.name]=1;saveUI();ui.rq=null;$('#rqmodal').style.display='none';render();toast(q.orig?`Vakantie van ${firstName(q.name)} is aangepast.`:`Vakantie van ${firstName(q.name)} staat in het rooster.`)}
 function askDelVak(name,van,tot,c){ui.rq={kind:'vakdel',name,van,tot,c};$('#rqmodal').style.display='flex';renderReq()}
+function renderOproep(){const q=ui.rq,{names}=oproepDoel([q.iso]),pr=D&&D.oproep&&D.oproep[q.iso];
+  $('#rqbody').innerHTML=`<div class="mhead"><h2 style="font-size:24px">Oproep sturen?</h2><button class="mx" data-close="rqmodal" aria-label="Sluiten">×</button></div>
+   <p class="vkdl"><b>${fmtL(q.iso)}</b></p>
+   ${names.length?`<p class="meta">Deze collega's krijgen een pushmelding en een bericht in de envelop dat ze kunnen inspringen:</p><p>${names.map(n=>esc(n)).join(', ')}</p>`:'<p class="empty">Er is niemand die vrij is en dit tekort kan vullen.</p>'}
+   ${pr?`<p class="meta">Er is al een oproep verstuurd op ${fmtL(pr.slice(0,10))} om ${pr.slice(11,16)}.</p>`:''}
+   <div class="tools">${names.length?`<button class="pri" id="oprok">Ja, versturen</button>`:''}<button data-close="rqmodal">Annuleren</button></div>`}
 function renderVakDel(){const q=ui.rq,n=Math.round((new Date(q.tot)-new Date(q.van))/864e5)+1;
   $('#rqbody').innerHTML=`<div class="mhead"><h2 style="font-size:24px">Vakantie verwijderen?</h2><button class="mx" data-close="rqmodal" aria-label="Sluiten">×</button></div>
    <p class="vkdl"><b>${esc(q.name)}</b><br>${q.c} ${fmtL(q.van)}${q.tot!==q.van?' t/m '+fmtL(q.tot):''} (${n} dag${n>1?'en':''})</p>
@@ -1427,9 +1433,11 @@ async function setPref(iso,pref){const r=REQ.find(r=>r.kind==='pref'&&r.from===u
   if(r)await Verzoeken.wijzig(r.id,{pref,status:pref?'info':'weg'});else if(pref)await Verzoeken.nieuw({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),at:new Date().toISOString(),kind:'pref',from:ui.me,iso,pk:keyOf(iso),pref,status:'info',to:'planner',declined:[],by:null,note:''});
   await loadReq();render();if(ui.rq)renderReq()}
 // Oproep: collega's die die dag vrij zijn (of NV/FLEX hebben) en het tekort kunnen vullen, krijgen een pushmelding en een bericht.
-async function oproep(isos,door){const names=new Set(),dagen=[];
+function oproepDoel(isos){const names=new Set(),dagen=[];
   for(const iso of isos){if(iso<today())continue;const k=keyOf(iso),P=k&&per(k);if(!P||P.empty)continue;const i=P.days.indexOf(iso);let any=false;
-    for(const p of P.people){if(!['Kern','Generalist'].includes(p.g))continue;if(advice(P,p.name,i)){names.add(p.name);any=true}}if(any)dagen.push(iso)}
+    for(const p of P.people){if(!['Kern','Generalist'].includes(p.g)||p.name===ui.me)continue;if(advice(P,p.name,i)){names.add(p.name);any=true}}if(any)dagen.push(iso)}
+  return{names:[...names],dagen}}
+async function oproep(isos,door){const{names:nl,dagen}=oproepDoel(isos),names=new Set(nl);
   if(!names.size)return 0;const r={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),at:new Date().toISOString(),kind:'oproep',from:door||ui.me,iso:dagen[0],isos:dagen,names:[...names],pk:keyOf(dagen[0]),status:'info',to:'*',declined:[],by:null,note:''};
   await Verzoeken.nieuw(r);D.oproep=D.oproep||{};dagen.forEach(d=>D.oproep[d]=r.at);bewaren();return names.size}
 const msgsForMe=()=>REQ.filter(r=>r.status==='info'&&((r.kind==='msg'&&r.from!==ui.me)||(r.kind==='oproep'&&(r.names||[]).includes(ui.me)&&(r.isos||[]).some(d=>d>=today())))&&r.at>=addD(today(),-30)).sort((a,b)=>a.at<b.at?1:-1);
@@ -1733,7 +1741,8 @@ document.addEventListener('click',e=>{const t=e.target;
   if(t.closest('#mmov')){$('#memodal').style.display='none';ui.rq={kind:'mijn'};$('#rqmodal').style.display='flex';renderReq();return}
   if(t.id==='msgsend'){sendMsg();return}
   const pfb=t.closest('[data-pref]');if(pfb&&ui.rq){setPref(ui.rq.iso||per(ui.rq.pk).days[ui.rq.i],pfb.dataset.pref);return}
-  const opb=t.closest('[data-oproep]');if(opb){oproep([opb.dataset.oproep]).then(n=>{render();toast(n?`Oproep verstuurd naar ${n} collega${n>1?'\'s':''}.`:'Er is niemand die dit kan oppakken.')});return}
+  const opb=t.closest('[data-oproep]');if(opb){ui.rq={kind:'opr',iso:opb.dataset.oproep};$('#rqmodal').style.display='flex';renderReq();return}
+  if(t.id==='oprok'&&ui.rq&&ui.rq.kind==='opr'){const iso=ui.rq.iso;ui.rq=null;$('#rqmodal').style.display='none';oproep([iso]).then(n=>{render();toast(n?`Oproep verstuurd naar ${n} collega${n>1?'\'s':''}.`:'Er is niemand die dit kan oppakken.')});return}
   if(t.closest('#mmziek')){$('#memodal').style.display='none';const z=mijnZiek();if(z)openBeter(z.id);else openZiek(ui.me);return}
   if(t.closest('#mmmsg')){$('#memodal').style.display='none';ui.rq={kind:'msg',titel:'',tekst:''};$('#rqmodal').style.display='flex';renderReq();return}
   if(t.closest('#mmset')){$('#memodal').style.display='none';ui.rq={kind:'inst'};$('#rqmodal').style.display='flex';renderReq();return}
