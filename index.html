@@ -740,7 +740,7 @@ function renderWho(P,chips){
     const c=p.cells[i],m=p.marks&&p.marks[i];
     const desc=c?(P.codes.find(o=>o.c.toUpperCase()===c.toUpperCase())||{}).b||'':m==='V'?'vaste vrije dag':m==='W'?'vrij weekend':'';
     const st=dayReq(ui.me,d),chg=P.ovl[p.name+'|'+i];
-    const can=!!st||(!!c&&WORK.includes(catOf(P,c))&&d>=t);
+    const can=!!st||d>=t;
     const inner=`<span class="d">${fmtL(d)}</span>${c?chip(P,c,m):`<span class="chip${m?' m'+m:''}" style="border:1px solid var(--line)"></span>`}<span class="meta">${esc(desc)}${chg?' · gewijzigd na ruil':''}</span>${st?`<span class="rs"><span class="dot ${st.status}"></span>${st.status==='wacht'?'bij planner':'verzoek loopt'}</span>`:''}${can?'<span class="chev" aria-hidden="true">›</span>':''}`;
     return`<li class="${isWE(d)?'we':''}${d===t?' now':''}">${can?`<button class="row" data-shift="${i}" aria-label="${fmtL(d)} ${esc(c||'')}: dienstwijziging aanvragen">${inner}</button>`:`<span class="row">${inner}</span>`}</li>`}).join('');
   h+=`<ul class="plst">${rows}</ul>`;
@@ -1051,8 +1051,8 @@ function schilBlok(P,me,i,q){const myc=me.cells[i]||'',L=schilOpties(P,me,i,q.wa
   if(!L.length)return'<p class="empty">Er staat niemand uit de schil in deze periode.</p>';
   const tg=o=>o.ruil?'<span class="tg">ruilt dienst</span>':o.vrij?`<span class="tg">neemt jouw ${esc(myc||'dienst')} over</span>`:`<span class="tg w">heeft zelf al ${esc(o.sc)}</span>`;
   const cb=o=>`<button class="pk afto" role="radio" data-rqsch="${esc(o.p.name)}" aria-checked="${q.sch===o.p.name}">${esc(o.p.name)} ${vchip(P,o.sc)}</button>`;
-  const top=L.filter(o=>o.ruil||o.vrij),rest=L.filter(o=>!(o.ruil||o.vrij));
-  let h=`<div class="fld">Met wie uit de schil? <span class="meta">(achter de naam: hun dienst die dag)</span><div class="pick" role="radiogroup" aria-label="Schil">${top.map(cb).join('')||'<p class="empty">Niemand uit de schil is die dag vrij of heeft die dienst.</p>'}</div></div>${rest.length?`<details class="more"${rest.some(o=>o.p.name===q.sch)?' open':''}><summary>Anderen uit de schil (${rest.length})</summary><div class="pick" role="radiogroup" aria-label="Schil">${rest.map(cb).join('')}</div></details>`:''}`;
+  const goed=o=>o.ruil||(!!myc&&o.vrij),top=L.filter(goed),rest=L.filter(o=>!goed(o));
+  let h=`<div class="fld">Met wie uit de schil? <span class="meta">(achter de naam: hun dienst die dag)</span><div class="pick" role="radiogroup" aria-label="Schil">${top.map(cb).join('')||`<p class="empty">Niemand uit de schil ${myc?'is die dag vrij of heeft':'heeft die dag'} deze dienst.</p>`}</div></div>${rest.length?`<details class="more"${rest.some(o=>o.p.name===q.sch)?' open':''}><summary>Anderen uit de schil (${rest.length})</summary><div class="pick" role="radiogroup" aria-label="Schil">${rest.map(cb).join('')}</div></details>`:''}`;
   const o=L.find(x=>x.p.name===q.sch);
   if(o){h+=flow(P,[['Jij',myc,q.want],[firstName(o.p.name),o.sc,myc]])+`<div style="margin:4px 0 8px">${tg(o)}${o.p.team?`<span class="tg">${esc(o.p.team)}</span>`:''}</div>`;if(o.terug.length)h+=`<div class="fld">Neem jij in ruil een dienst van ${esc(firstName(o.p.name))} over? (mag leeg)<div class="pick" role="radiogroup" aria-label="Dienst terug">${[{j:-1},...o.terug].map(x=>`<button class="pk afto" role="radio" data-rqterug="${x.j}" aria-checked="${(q.terug??-1)===x.j}">${x.j<0?'Nee':`${fmtL(x.d)} ${chip(P,x.c)}`}</button>`).join('')}</div></div>`;
     const tr=o.terug.find(x=>x.j===q.terug);if(tr)h+=flow(P,[['Jij',me.cells[tr.j]||'',tr.c],[firstName(o.p.name),tr.c,'']]);
