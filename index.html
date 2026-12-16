@@ -552,7 +552,7 @@ async function verwerkGoedgekeurd(){if(CLOUD.on&&!CLOUD.planner)return 0;let n=0
 
 /* ---------- rendering ---------- */
 function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',3200)}
-const chip=(P,c,m)=>{const s=styleOf(P,c)||['transparent','inherit'];return`<span class="chip${m?' m'+m:''}" style="background-color:${s[0]};color:${s[1]}">${esc(c)}</span>`};
+const chip=(P,c,m)=>{if(String(c||'').toUpperCase()==='V')return`<span class="chip leegc${m?' m'+m:''}">vrij</span>`;const s=styleOf(P,c)||['transparent','inherit'];return`<span class="chip${m?' m'+m:''}" style="background-color:${s[0]};color:${s[1]}">${esc(c)}</span>`};
 function render(){try{render0();const sn=document.querySelector('.subnav'),ac=sn&&sn.querySelector('[aria-selected="true"]');if(ac){const r1=sn.getBoundingClientRect(),r2=ac.getBoundingClientRect();if(r2.right>r1.right||r2.left<r1.left)sn.scrollLeft+=r2.left-r1.left-16}}catch(e){console.error(e);const m=$('#main');if(m)m.innerHTML=`<div class="warnbox" style="margin-top:16px"><b>Er ging iets mis bij het tonen.</b> Stuur deze tekst naar de beheerder:<br><code style="font-size:12px;word-break:break-all">${esc((e&&e.message)||e)} ${esc(String(e&&e.stack||'').split('\n').slice(0,3).join(' | '))}</code></div>`;$('#nav').hidden=false}}
 function render0(){_atw=new Map();
   const nav=$('#nav');
@@ -1321,7 +1321,7 @@ async function fillSet(name,iso,code){const dub=code==='L+GL',old=zetDienst(name
 function openPe(name,pk,i){ui.rq={kind:'pe',name,pk,i,want:null,note:'',notify:true};$('#rqmodal').style.display='flex';renderReq()}
 function renderPe(){const q=ui.rq,box=$('#rqbody'),P=per(q.pk);if(!P){$('#rqmodal').style.display='none';return}
   const p=P.people.find(x=>x.name===q.name)||{name:q.name,g:grpOf(q.name),cells:P.days.map(()=>''),marks:[]},i=q.i,iso=P.days[i],cur=p.cells[i]||'',m=p.marks&&p.marks[i];
-  const opts=['',...P.codes.map(o=>o.c).filter(c=>!(p.g!=='Kern'&&(['Generalist D','Generalist L'].includes(catOf(P,c))||c.toUpperCase()==='L+GL'))&&!(p.g==='Schil'&&!['Dagdienst','Late dienst'].includes(catOf(P,c))))].filter(c=>!same(c,cur)||c!==cur);
+  const opts=['',...P.codes.map(o=>o.c).filter(c=>!vrijV(c)&&!(p.g!=='Kern'&&(['Generalist D','Generalist L'].includes(catOf(P,c))||c.toUpperCase()==='L+GL'))&&!(p.g==='Schil'&&!['Dagdienst','Late dienst'].includes(catOf(P,c))))].filter(c=>!same(c,cur)||c!==cur);
   let h=`<div class="mhead"><div><h2 style="font-size:24px">${esc(p.name)}</h2><div class="meta">${fmtL(iso)} ${P.y} · periode ${P.n} · ${faseTxt(P)}</div></div><button class="mx" data-close="rqmodal" aria-label="Sluiten">×</button></div>
     <div class="drow"><span class="dl">Nu:</span>${vchip(P,cur)}<span class="meta">${esc(descOf(P,cur))}${m==='V'?' · vaste vrije dag':m==='W'?' · vrij weekend':''}</span></div>
     <div class="drow"><span class="dl">Wordt:</span>${q.want!=null?`${vchip(P,q.want)}<span class="meta">${esc(descOf(P,q.want))}</span>`:'<span class="meta">kies hieronder</span>'}</div>
