@@ -682,6 +682,16 @@ const nameOpts=(all,sel)=>{const opt=g=>{const ns=all.filter(a=>a.g===g).map(a=>
 function advice(P,me,i){
   const p=me&&P.people.find(q=>q.name===me);if(!p)return'';
   const c=p.cells[i],up=(c||'').toUpperCase(),cat=catOf(P,c),free=!c||cat==='Vrij',nvf=up==='NV'||up==='FLEX';
+  {// Overbezetting: sta jij op een dienst met te veel mensen, dan kun jij die oplossen door te wisselen.
+    const cv=cov(P,i),S=P.S,gen=p.g==='Generalist',d=P.days[i];let ob=0;
+    if(!gen&&cat==='Dagdienst'&&cv.kD>S.maxks)ob=cv.kD;else if(!gen&&cat==='Late dienst'&&cv.kL>S.maxks)ob=cv.kL;
+    else if((gen&&cat==='Dagdienst'||cat==='Generalist D')&&cv.gD>S.gD)ob=cv.gD;else if((gen&&cat==='Late dienst'||cat==='Generalist L')&&cv.gL>S.gL)ob=cv.gL;
+    if(ob){const st=dayReq(me,d);if(st)return`<div class="adv"><b>Je hebt al een wijziging aangevraagd</b> voor deze dag. <span class="dot ${st.status}"></span> ${st.status==='wacht'?'Dit ligt bij de planner.':'Het verzoek loopt.'}</div>`;
+      const alt=[];if(!gen){if(cv.kD<S.dD&&cat!=='Dagdienst')alt.push('D');if(cv.kL<S.dL&&cat!=='Late dienst')alt.push('L')}
+      if(p.g==='Kern'){if(cv.gD<S.gD)alt.push('GIS-D');if(cv.gL<S.gL)alt.push('GIS-L')}
+      if(gen){if(cv.gD<S.gD&&cat!=='Dagdienst')alt.push('D');if(cv.gL<S.gL&&cat!=='Late dienst')alt.push('L')}
+      const w=alt[0]||'NV',dn=alt.length?alt.map(x=>'<b>'+x+'</b>').join(' of '):'bijvoorbeeld <b>NV</b>';
+      return`<button class="adv advb" data-advshift="${i}" data-advw="${esc(w)}"><b>Jij kunt dit oplossen.</b> Je ${esc(c)} is overbezet (${ob}). Als je die ruilt voor ${dn}, is de overbezetting opgelost. <span class="cta">Tik om een wijziging aan te vragen ›</span></button>`}}
   if(!free&&!nvf)return'';
   const cv=cov(P,i),S=P.S,need=[];
   if(p.g!=='Generalist'){if(cv.kD<S.dD)need.push('D');if(cv.kL<S.dL)need.push('L')}
@@ -1013,7 +1023,7 @@ async function sendIns(){const q=ui.rq,P=per(q.pk),me=P.people.find(p=>p.name===
   for(const r of REQ.filter(r=>r.kind===q.kind&&r.from===ui.me&&r.iso===iso&&ACTIEF.includes(r.status)))await Verzoeken.wijzig(r.id,{status:'weg'});
   const r={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),at:new Date().toISOString(),kind:q.kind,type:q.kind,from:ui.me,pk:q.pk,iso,fromCode:cur,want:q.want,to:'planner',note:(q.note||'').trim(),status:'wacht',declined:[],by:null,changes:[{name:ui.me,iso,van:cur,to:q.want}]};
   await Verzoeken.nieuw(r);await loadReq();markSeen([r.id+':wacht']);ui.rq=null;$('#rqmodal').style.display='none';render();toast(q.kind==='aanbod'?'Je hebt je aangeboden. De planner beslist.':'Ingeschreven. De planner beslist.')}
-function openShift(i){ui.rq={pk:ui.pk,i,want:'',mode:'een',to:'',note:''};$('#rqmodal').style.display='flex';renderReq()}
+function openShift(i,w){ui.rq={pk:ui.pk,i,want:w||'',mode:w?'planner':'een',to:'',note:''};$('#rqmodal').style.display='flex';renderReq()}
 function renderReq(){const q=ui.rq,box=$('#rqbody');if(!q){$('#rqmodal').style.display='none';return}
   if(q.kind==='ins'||q.kind==='aanbod')return renderIns();if(q.kind==='afst')return renderAfst();if(q.kind==='afacc')return renderAfAcc();
   if(q.kind==='vs')return renderVs();if(q.kind==='abo')return renderAbo();
@@ -1647,6 +1657,7 @@ document.addEventListener('click',e=>{const t=e.target;
   if(t.closest('#inssend')){sendIns();return}
   const pall=t.closest('[data-pall]');if(pall){(async()=>{const IN=REQ.filter(r=>r.status==='wacht'&&r.kind==='ins'),CF=insConflicts(IN),L=IN.filter(r=>!CF[r.id]);for(const r of L)await Verzoeken.wijzig(r.id,{status:'ok',planner:ui.me,decidedAt:new Date().toISOString()},'wacht');await loadReq();await verwerkGoedgekeurd();render();toast(`${L.length} inschrijving${L.length===1?'':'en'} goedgekeurd${IN.length>L.length?`, ${IN.length-L.length} met conflict blijven staan`:''}.`)})();return}
   const sh=t.closest('[data-shift]');if(sh){openShift(+sh.dataset.shift);return}
+  const asf=t.closest('[data-advshift]');if(asf){openShift(+asf.dataset.advshift,asf.dataset.advw);return}
   const wt=t.closest('[data-want]');if(wt){ui.rq.want=wt.dataset.want;if(ui.rq.kind!=='pe'&&ui.rq.kind!=='afacc')ui.rq.to='';renderReq();return}
   if(t.id==='export'){openExport();return}
   if(t.id==='exok'){const v=document.querySelector('#exlist input[name=exp]:checked');if(v)exportXlsx(v.value,!!($('#exlog')||{}).checked);return}
