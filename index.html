@@ -151,7 +151,7 @@ nav[hidden],.mebtn[hidden]{display:none}
 .bdg{position:absolute;top:-5px;right:-5px;min-width:21px;height:21px;border-radius:999px;background:var(--lo);color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 5px;border:2px solid var(--bg);line-height:1}
 .bdg[hidden],.rnd[hidden]{display:none}
 #inbcnt{animation:bdgpulse 1.8s ease-out infinite}@keyframes bdgpulse{0%{box-shadow:0 0 0 0 rgba(224,38,43,.6);transform:scale(1)}15%{transform:scale(1.12)}30%{transform:scale(1)}70%{box-shadow:0 0 0 9px rgba(224,38,43,0)}100%{box-shadow:0 0 0 0 rgba(224,38,43,0)}}@media (prefers-reduced-motion:reduce){#inbcnt{animation:none}}
-.plst .d{position:relative}.plst .afdot{position:absolute;right:0;top:50%;margin-top:-5px;width:10px;height:10px;border-radius:50%;background:#e83e8c;animation:afpulse 1.8s ease-out infinite}@keyframes afpulse{0%{box-shadow:0 0 0 0 rgba(232,62,140,.6);transform:scale(1)}15%{transform:scale(1.15)}30%{transform:scale(1)}70%{box-shadow:0 0 0 7px rgba(232,62,140,0)}100%{box-shadow:0 0 0 0 rgba(232,62,140,0)}}.plst .chip.afw{background:none;color:var(--ink);font-weight:700}.afnote{display:flex;align-items:center;gap:8px;margin:10px 0;font-size:15px}.dot.roze{background:#e83e8c;animation:afpulse 1.8s ease-out infinite}@media (prefers-reduced-motion:reduce){.plst .afdot,.dot.roze{animation:none}}
+.plst .d{position:relative}.plst .afdot{position:absolute;right:0;top:50%;margin-top:-5px;width:10px;height:10px;border-radius:50%;background:#e83e8c;animation:afpulse 1.8s ease-out infinite}@keyframes afpulse{0%{box-shadow:0 0 0 0 rgba(232,62,140,.6);transform:scale(1)}15%{transform:scale(1.15)}30%{transform:scale(1)}70%{box-shadow:0 0 0 7px rgba(232,62,140,0)}100%{box-shadow:0 0 0 0 rgba(232,62,140,0)}}.plst .chip.afw{background:none;color:var(--ink);font-weight:700}.afchk{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border:2px solid currentColor;border-radius:4px;font-size:13px;line-height:1;margin-right:6px;flex:none}.afnote{display:flex;align-items:center;gap:8px;margin:10px 0;font-size:15px}.dot.roze{background:#e83e8c;animation:afpulse 1.8s ease-out infinite}@media (prefers-reduced-motion:reduce){.plst .afdot,.dot.roze{animation:none}}
 .pchips button[data-leeg]:not([aria-current=true]){border-style:dashed;color:var(--mut);background:var(--leeg);border-color:var(--mut)}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none;vertical-align:middle}.dot.wacht{background:var(--or)}.dot.open{background:var(--hl)}.dot.ok{background:#2E8B57}.dot.nee{background:var(--mut)}
 /* Nog lege periodes: grijs. */
@@ -907,20 +907,22 @@ function afHouders(P,i,o){const iso=P.days[i];return[...o.on.filter(p=>['Kern','
   ...o.pend.filter(r=>['Kern','Generalist'].includes(grpOf(r.from))).map(r=>({name:r.from,code:r.want,req:r.id}))].filter((x,k,a)=>x.name!==ui.me&&a.findIndex(y=>y.name===x.name)===k)}
 // Pop-up: collega vragen of je zijn of haar dienst mag hebben.
 function openAfst(){const q=ui.rq,P=per(q.pk),me=P.people.find(p=>p.name===ui.me)||{name:ui.me,g:grpOf(ui.me),cells:P.days.map(()=>'')},o=occ(P,q.i,me,q.want),hd=o?afHouders(P,q.i,o):[];
-  ui.rq={kind:'afst',pk:q.pk,i:q.i,want:q.want,hd,to:hd.length===1?hd[0].name:'',note:'',back:{...q}};renderReq()}
+  ui.rq={kind:'afst',pk:q.pk,i:q.i,want:q.want,hd,tos:hd.length===1?[hd[0].name]:[],note:'',back:{...q}};renderReq()}
 function renderAfst(){const q=ui.rq,box=$('#rqbody'),P=per(q.pk);if(!P)return;const iso=P.days[q.i],me=P.people.find(p=>p.name===ui.me),cur=me&&me.cells[q.i]||'';
-  const ex=REQ.find(r=>r.kind==='afst'&&r.from===ui.me&&r.iso===iso&&r.status==='open'&&r.to===q.to);
+  const asked=new Set(REQ.filter(r=>r.kind==='afst'&&r.from===ui.me&&r.iso===iso&&r.status==='open').map(r=>r.to));
+  q.tos=(q.tos||[]).filter(n=>!asked.has(n));const sel=q.hd.filter(x=>q.tos.includes(x.name)),nms=sel.map(x=>firstName(x.name)),wie=nms.length?nms.map(esc).join(nms.length>2?', ':' en ').replace(/, ([^,]*)$/,' en $1'):'';
   let h=`<div class="mhead"><div><h2 style="font-size:24px">Dienst vragen</h2><div class="meta">${fmtL(iso)} · ${chip(P,q.want)}</div></div><button class="mx" data-close="rqmodal" aria-label="Sluiten">×</button></div>`;
-  h+=q.hd.length>1?`<p class="meta" style="margin:0 0 6px">Aan wie wil je het vragen?</p><div class="pick" role="radiogroup" aria-label="Collega">${q.hd.map(x=>`<button class="pk afto" role="radio" data-afto="${esc(x.name)}" aria-checked="${q.to===x.name}">${esc(firstName(x.name))} ${chip(P,x.code)}${x.req?' <small>ingeschreven</small>':''}</button>`).join('')}</div>`
+  h+=q.hd.length>1?`<p class="meta" style="margin:0 0 6px">Aan wie wil je het vragen? Je kunt meerdere collega's aanvinken.</p><div class="pick" role="group" aria-label="Collega's">${q.hd.map(x=>`<button class="pk afto" role="checkbox" data-afto="${esc(x.name)}" aria-checked="${q.tos.includes(x.name)}" ${asked.has(x.name)?'disabled':''}><span class="afchk" aria-hidden="true">${q.tos.includes(x.name)?'✓':''}</span>${esc(firstName(x.name))} ${chip(P,x.code)}${asked.has(x.name)?' <small>al gevraagd</small>':x.req?' <small>ingeschreven</small>':''}</button>`).join('')}</div>`
     :`<p style="margin:0 0 6px">${esc(q.hd[0]?q.hd[0].name:'')} ${q.hd[0]&&q.hd[0].req?'heeft zich ingeschreven voor':'heeft'} deze dienst.</p>`;
-  if(q.to){const x=q.hd.find(y=>y.name===q.to);h+=flow(P,[['Jij',cur,q.want],[firstName(q.to),x.code,'?']]);
-    h+=ex?`<div class="adv">Je hebt ${esc(firstName(q.to))} dit al gevraagd. Je krijgt bericht in je envelop.</div>`:`<label class="fld">Waarom wil je deze dienst graag?<textarea id="rqnote" maxlength="400" rows="4" placeholder="Bijvoorbeeld: die dag kan ik alleen 's ochtends werken.">${esc(q.note)}</textarea></label>`}
-  h+=`<div class="tools"><button class="pri" id="afsend" ${q.to&&!ex?'':'disabled'}>Vraag versturen</button><button data-afback>Terug</button></div><p class="info">${q.to?esc(firstName(q.to)):'Je collega'} krijgt je vraag in de envelop. Gaat ${q.to?esc(firstName(q.to)):'die'} akkoord, dan kiest ${q.to?esc(firstName(q.to)):'die'} zelf een andere dienst en krijg jij deze.</p>`;
+  if(q.hd.length&&q.hd.every(x=>asked.has(x.name)))h+=`<div class="adv">Je hebt ${q.hd.length>1?'iedereen':esc(firstName(q.hd[0].name))} dit al gevraagd. Je krijgt bericht in je envelop.</div>`;
+  else if(sel.length){h+=flow(P,[['Jij',cur,q.want],...sel.map(x=>[firstName(x.name),x.code,'?'])]);
+    h+=`<label class="fld">Waarom wil je deze dienst graag?<textarea id="rqnote" maxlength="400" rows="4" placeholder="Bijvoorbeeld: die dag kan ik alleen 's ochtends werken.">${esc(q.note)}</textarea></label>`}
+  h+=`<div class="tools"><button class="pri" id="afsend" ${sel.length?'':'disabled'}>Vraag versturen</button><button data-afback>Terug</button></div><p class="info">${sel.length>1?`${wie} krijgen je vraag in de envelop. Wie het eerst akkoord gaat, kiest zelf een andere dienst en jij krijgt deze. De vraag aan de anderen vervalt dan.`:`${wie||'Je collega'} krijgt je vraag in de envelop. Gaat ${wie||'die'} akkoord, dan kiest ${wie||'die'} zelf een andere dienst en krijg jij deze.`}</p>`;
   box.innerHTML=h}
-async function sendAfst(){const q=ui.rq,P=per(q.pk),iso=P.days[q.i],me=P.people.find(p=>p.name===ui.me),cur=me&&me.cells[q.i]||'',x=q.hd.find(y=>y.name===q.to);if(!x)return;
+async function sendAfst(){const q=ui.rq,P=per(q.pk),iso=P.days[q.i],me=P.people.find(p=>p.name===ui.me),cur=me&&me.cells[q.i]||'',sel=q.hd.filter(y=>(q.tos||[]).includes(y.name));if(!sel.length)return;
   if(!(q.note||'').trim()){toast('Schrijf kort waarom je deze dienst graag wilt.');const f=$('#rqnote');if(f)f.focus();return}
-  const r={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),at:new Date().toISOString(),kind:'afst',type:'afst',from:ui.me,to:q.to,pk:q.pk,iso,fromCode:cur,want:q.want,bCode:x.code,bReq:x.req,note:q.note.trim(),status:'open',declined:[],by:null};
-  await Verzoeken.nieuw(r);await loadReq();ui.rq=null;$('#rqmodal').style.display='none';render();toast(`Je vraag is verstuurd naar ${firstName(q.to)}.`)}
+  for(const x of sel)await Verzoeken.nieuw({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),at:new Date().toISOString(),kind:'afst',type:'afst',from:ui.me,to:x.name,pk:q.pk,iso,fromCode:cur,want:q.want,bCode:x.code,bReq:x.req,note:q.note.trim(),status:'open',declined:[],by:null});
+  await loadReq();ui.rq=null;$('#rqmodal').style.display='none';render();toast(`Je vraag is verstuurd naar ${sel.map(x=>firstName(x.name)).join(', ').replace(/, ([^,]*)$/,' en $1')}.`)}
 // Collega B gaat akkoord en kiest zelf een andere dienst voor die dag.
 function renderAfAcc(){const q=ui.rq,box=$('#rqbody'),r=REQ.find(x=>x.id===q.id);if(!r){$('#rqmodal').style.display='none';return}const P=pOf(r),i=P.days.indexOf(r.iso);
   const me=P.people.find(p=>p.name===ui.me)||{name:ui.me,g:grpOf(ui.me),cells:P.days.map(()=>'')},dsc=c=>c?descOf(P,c):'Vrij';
@@ -942,7 +944,7 @@ async function sendAfAcc(){const q=ui.rq,r=REQ.find(x=>x.id===q.id);if(!r||r.sta
     await Verzoeken.nieuw({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),at:now,kind:'ins',type:'ins',from:r.from,pk:r.pk,iso:r.iso,fromCode:aCur,want:r.want,to:'planner',note:`Dienst afgestaan door ${ui.me}`,status:'wacht',declined:[],by:null,changes:[{name:r.from,iso:r.iso,van:aCur,to:r.want}]});
     patch={status:'ok',by:ui.me,bNew:nw,decidedAt:now}}
   else patch={status:'ok',by:ui.me,bNew:nw,decidedAt:now,changes:[{name:r.from,iso:r.iso,van:aCur,to:r.want},{name:ui.me,iso:r.iso,van:bCur,to:nw}]};
-  const ok=await Verzoeken.wijzig(r.id,patch,'open');await loadReq();if(ok&&ok.changes&&(!CLOUD.on||CLOUD.planner))await verwerkGoedgekeurd();
+  const ok=await Verzoeken.wijzig(r.id,patch,'open');if(ok)for(const x of REQ.filter(x=>x.kind==='afst'&&x.id!==r.id&&x.from===r.from&&x.iso===r.iso&&x.status==='open'))await Verzoeken.wijzig(x.id,{status:'weg',decidedAt:now},'open');await loadReq();if(ok&&ok.changes&&(!CLOUD.on||CLOUD.planner))await verwerkGoedgekeurd();
   ui.rq=null;$('#rqmodal').style.display='none';render();toast(ok?`Je hebt de dienst afgestaan aan ${firstName(r.from)}.`:'Deze vraag is niet meer open.')}
 function renderIns(){const q=ui.rq,box=$('#rqbody'),P=per(q.pk);if(!P)return;
   const me=P.people.find(p=>p.name===ui.me)||{name:ui.me,g:grpOf(ui.me),cells:P.days.map(()=>''),marks:[]};
@@ -1608,7 +1610,7 @@ document.addEventListener('click',e=>{const t=e.target;
   const rq=t.closest('[data-req]');if(rq){const id=rq.dataset.req;ui.openReq=ui.openReq===id?null:id;if(ui.openReq)markSeen([id+':open',id+':voorstel']);render();renderInbox();return}
   if(t.closest('[data-afst]')){openAfst();return}
   if(t.closest('[data-afback]')){ui.rq=ui.rq.back;renderReq();return}
-  const aft=t.closest('[data-afto]');if(aft){ui.rq.to=aft.dataset.afto;renderReq();return}
+  const aft=t.closest('[data-afto]');if(aft){const n=aft.dataset.afto,a=ui.rq.tos||(ui.rq.tos=[]);const k=a.indexOf(n);if(k<0)a.push(n);else a.splice(k,1);renderReq();return}
   if(t.closest('#afsend')){sendAfst();return}
   if(t.closest('#afaccsend')){sendAfAcc();return}
   const afo=t.closest('[data-afok]');if(afo){markSeen([afo.dataset.afok+':afst']);$('#inmodal').style.display='none';ui.rq={kind:'afacc',id:afo.dataset.afok,want:null};$('#rqmodal').style.display='flex';renderReq();return}
