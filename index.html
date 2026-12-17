@@ -496,6 +496,7 @@ const faseTxt=P=>{const f=phase(P);return f==='zelf'?`zelfroosteren tot en met $
 function per(k){const raw=list().find(p=>p.key===k);if(!raw)return null;
   const P={...raw,ovl:{}};if(!P.codes.some(o=>o.c.toUpperCase()==='ZK'))P.codes=[...P.codes,{c:'ZK',b:'Ziek',cat:'Ziek'}];if(!P.codes.some(o=>o.c.toUpperCase()==='L+GL'))P.codes=[...P.codes,{c:'L+GL',b:'Late dienst + GIS-L (dubbele rol)',cat:'Late dienst'}];
   P.people=staffApply(P).map(q=>q.g==='Schil'&&SCHIL_TEAM[q.name]&&q.team!==SCHIL_TEAM[q.name]?{...q,team:SCHIL_TEAM[q.name]}:q);
+  {const v=schilVersie(k);if(v)v.rows.forEach(r=>{if(r.name&&!P.people.some(x=>x.name===r.name))P.people.push({name:r.name,g:'Schil',team:SCHIL_TEAM[r.name]||r.team||'',adv:true,con:null,corr:0,cells:P.days.map(()=>''),marks:[]})})}
   const ch=approvedChanges().filter(c=>c.iso>=P.van&&c.iso<=P.tot);if(ch.length)P.people=withChanges(P,ch,P.ovl);
   // Grijs ('nog leeg') alleen voor een periode die nog niet open is voor zelfroosteren en waar nog niemand van de kern of generalisten in staat.
   P.empty=phase(P)==='dicht'&&!P.people.some(p=>p.g!=='Schil'&&p.cells.some(c=>c&&WORK.includes(catOf(P,c))));
@@ -579,6 +580,11 @@ async function meldWijziging(name,changes,note){if(!changes.length||name===ui.me
   const R=list_find(changes[0].iso);
   await Verzoeken.nieuw({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),at:new Date().toISOString(),kind:'mut',type:'mut',from:name,pk:R?R.key:'',iso:changes[0].iso,fromCode:changes[0].van,want:changes[0].to,to:name,note:note||'',status:'ok',verwerkt:true,planner:ui.me,decidedAt:new Date().toISOString(),declined:[],by:null,changes})}
 // Goedgekeurde verzoeken direct in het rooster zetten.
+// Nieuwe schilmedewerkers uit de schillevering in periodes die al in de app staan zetten (toekomstige D/L-dagen).
+function schilAanvullen(){if(CLOUD.on&&!CLOUD.planner)return 0;const t=today();let n=0;
+  for(const p of loaded()){const v=schilVersie(p.key);if(!v)continue;for(const r of v.rows){if(!r.name||p.people.some(x=>x.name===r.name))continue;
+    p.days.forEach(d=>{const c=r.t[cycI(d)]||'';if(d>=t&&c&&zetDienst(r.name,d,c,'Schillevering gewijzigd')!==null)n++})}}
+  if(n)bewaren();return n}
 async function verwerkGoedgekeurd(){if(CLOUD.on&&!CLOUD.planner)return 0;let n=0;for(const r of REQ.filter(r=>r.status==='ok'&&!r.verwerkt&&r.changes)){
     const why=r.kind==='afst'?'Dienst afgestaan':r.kind==='vraag'?'Inzetvraag geaccepteerd':r.kind==='ins'?'Inschrijving zelfroosteren':r.kind==='aanbod'?'Aanmelding open dienst':r.proposal?'Voorstel planner geaccepteerd':'Ruil/wijziging goedgekeurd';
     r.changes.forEach(c=>zetDienst(c.name,c.iso,c.to,why,r.planner||''));await Verzoeken.wijzig(r.id,{verwerkt:true});n++}
@@ -1908,7 +1914,7 @@ async function cloudStart(session){const mail=String(session.user.email||'').toL
     catch(e){console.error(e);CLOUD.offline=true}}
   if(CLOUD.offline)toast('Geen verbinding. Je ziet het rooster zoals het laatst op dit apparaat stond.');
   if(!D){$('#main').innerHTML='<p style="padding:24px">Geen verbinding en nog geen rooster op dit apparaat. Probeer het opnieuw als je internet hebt.</p>';return}
-  render();await loadReq();if(CLOUD.planner)await verwerkGoedgekeurd();render();cloudLive();if(CLOUD.planner)agendaSyncLater();
+  render();await loadReq();if(CLOUD.planner){schilAanvullen();await verwerkGoedgekeurd()}render();cloudLive();if(CLOUD.planner)agendaSyncLater();
   if(/[?&]inbox=1/.test(location.search)){history.replaceState(null,'',location.pathname);openInbox()}}
 // Tik op een pushmelding terwijl de app al open is: envelop openen.
 if('serviceWorker'in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.inbox&&ui.me){loadReq().then(()=>{render();openInbox()})}});
@@ -1932,7 +1938,7 @@ if(!CLOUD.on){
   if(!D||!D.periods||!Object.keys(D.periods).length){D=seedD();if(D)saveLocal()}
   if(pruneOld())saveLocal();
   render();
-  (async()=>{await loadReq();await verwerkGoedgekeurd();render()})();
+  (async()=>{await loadReq();schilAanvullen();await verwerkGoedgekeurd();render()})();
   Verzoeken.bijWijziging(async()=>{await loadReq();render()});
 }else cloudBoot();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
