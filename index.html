@@ -1187,7 +1187,7 @@ function insConflicts(list){const res={},grp={};
   return res}
 const list_find=iso=>list().find(p=>p.van<=iso&&iso<=p.tot);
 function schilInit(from){const ps=list().filter(p=>p.tot>=today()),f=from||(ps.find(p=>p.van>today())||ps[0]||{}).key;ui.sch={from:f,to:null,rows:schilVoor(f),open:null,dirty:false}}
-function renderSchil(){if(!ui.sch||!per(ui.sch.from))schilInit();const q=ui.sch,ps=list().filter(p=>p.tot>=today()),P=per(q.from),nm=p=>`P${p.n} ${p.y}`;
+function renderSchil(){if(!ui.sch||!per(ui.sch.from)||!Array.isArray(ui.sch.rows))schilInit();ui.sch.rows.forEach(r=>{if(SCHIL_TEAM[r.name])r.team=SCHIL_TEAM[r.name]});const q=ui.sch,ps=list().filter(p=>p.tot>=today()),P=per(q.from),nm=p=>`P${p.n} ${p.y}`;
   const nD=r=>r.t.filter(c=>c==='D').length,nL=r=>r.t.filter(c=>c==='L').length,wd=['ma','di','wo','do','vr','za','zo'];
   const al=cycI(P.van)===0,dt=k=>al?iso2d(addD(P.van,k)).getUTCDate():'';
   const cel=(r,k)=>{const c=r.t[k]||'';return`<button class="schc${c?'':' leeg'}" data-schc="${esc(r.name)}" data-schk="${k}" aria-label="${wd[k%7]} week ${Math.floor(k/7)+1}: ${c||'geen dienst'}">${c?chip(P,c):''}<small>${dt(k)}</small></button>`};
