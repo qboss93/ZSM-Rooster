@@ -295,7 +295,7 @@ let D=null,ui={tab:'cal',pk:null,day:null,who:null,seen:{}};
 try{Object.assign(ui,JSON.parse(localStorage.getItem(LSUI)||'{}'))}catch(e){}
 ui.rq=null;ui.openReq=null;if(!ui.seen||typeof ui.seen!=='object')ui.seen={};
 // Planners krijgen het tabblad Planner. Let op: zolang er geen inlog is, kiest iedereen zelf wie hij of zij is.
-const PLANNERS=['Quinten Bosveld','Richard Carton'];
+const PLANNERS=['Quinten Bosveld','Richard Carton','Denise van Zundert'];
 /* ---------- gedeelde opslag (Supabase) ----------
    Inloggen met e-mail + wachtwoord (accounts maakt de planner aan in Supabase). Wie je bent en of je planner bent,
    staat in de tabel leden. Het rooster staat in app_data (rij 'rooster'), verzoeken in de tabel verzoeken.
